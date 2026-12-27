@@ -2,7 +2,6 @@
 import json
 
 import numpy as np
-import pytest
 
 from app import settings
 from app.ml import conformal
@@ -54,7 +53,7 @@ def test_evidence_file_reports_honest_out_of_sample_numbers():
 
 
 def test_training_data_has_no_ground_truth_and_splits_do_not_overlap():
-    from ml_train.data import SPLITS, load, masks
+    from ml_train.data import load, masks
     df, F = load()
     assert not any(c.startswith(("true_", "unserved_")) for c in df.columns) and F[["yt_co", "yt_ci"]].isna().all().all()
     M = masks(F)
@@ -70,3 +69,17 @@ def test_model_evidence_endpoint_is_admin_only_and_carries_no_ground_truth(clien
     text = json.dumps(ev)
     assert not any(k in text for k in ("true_cashout", "true_cashin", "unserved_cash", "base_cashout", "noise_std"))
     assert ev["paths"]["results"]["t_copula_nu6"]["7d"]["tail_error"] < ev["paths"]["results"]["independent"]["7d"]["tail_error"]
+
+
+def test_paths_resolve_from_the_package_not_the_repo_layout():
+    # In the Docker image the code lives at /app/app/settings.py, so BACKEND must be derived from the package itself.
+    from pathlib import Path
+    assert settings.BACKEND == Path(settings.__file__).resolve().parents[1]
+    assert (settings.BACKEND / "app" / "data" / "model_evidence.json").exists()
+    assert (settings.BACKEND / "models" / "challenger_bundle.pkl").exists()
+
+
+def test_health_reports_which_model_is_actually_serving(client):
+    m = client.get("/health").json()["models"]
+    assert m["challenger_available"] is True
+    assert m["active"] == "challenger" and m["fallback"] is False

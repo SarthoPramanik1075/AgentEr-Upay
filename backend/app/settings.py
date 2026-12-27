@@ -2,8 +2,9 @@
 import os
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-BACKEND = ROOT / "backend"
+# BACKEND is the folder that holds app/, models/ and scripts/: backend/ in the repo, /app in the Docker image.
+BACKEND = Path(__file__).resolve().parents[1]
+ROOT = BACKEND.parent
 VAR_DIR = Path(os.getenv("UPAY_VAR_DIR", BACKEND / "var"))
 VAR_DIR.mkdir(parents=True, exist_ok=True)
 

@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from ..auth import create_token, current_user, require_admin, user_public, verify_password
 from ..db import get_db
 from ..errors import ApiError
-from ..ml.model_store import bundle_info
+from ..ml.model_store import bundle_info, challenger_available, effective_model
 from ..models import User
 from ..services import forecasts, sim
 from ..services.context import Ctx, audit
@@ -67,7 +67,11 @@ def sim_jump(body: JumpIn, user: User = Depends(require_admin), db: Session = De
 @router.get("/health", tags=["system"])
 def health(db: Session = Depends(get_db)):
     ctx = Ctx(db)
+    chosen = ctx.rules["model_choice"]
+    active = effective_model(chosen)
     return dict(status="ok", model=bundle_info(), sim_date=ctx.sim_date.isoformat(), cache=dict(forecasts.STATS),
+                models=dict(chosen=chosen, active=active, challenger_available=challenger_available(),
+                            fallback=chosen != active),
                 synthetic_data=True)
 
 
