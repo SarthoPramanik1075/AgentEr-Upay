@@ -275,7 +275,7 @@ const en = {
   "rules.title": "Rules & events", "rules.sub": "Business rules sit outside the model. Changing them re-runs forecasts on a copy of the model's risk settings. Nothing is retrained.",
   "rules.buffer": "Buffer (share of capacity treated as 'effectively out')", "rules.coverage": "Coverage probability for recommended level",
   "rules.min_order": "Minimum top-up (share of capacity)", "rules.high": "HIGH threshold (risk %)", "rules.watch": "WATCH threshold (risk %)",
-  "rules.tol": "Reconciliation tolerance (share of ledger cash)", "rules.manual": "Agents whose report stays pending (demo)", "rules.manual.help": "Comma separated agent ids, for example A01",
+  "rules.tol": "Reconciliation tolerance (share of ledger cash)", "rules.cooldown": "Alert cooldown (days before the same risk alert can repeat)", "rules.max_alerts": "Most alerts per agent per day", "rules.manual": "Agents whose report stays pending (demo)", "rules.manual.help": "Comma separated agent ids, for example A01",
   "rules.save": "Save rules and re-run forecasts", "rules.saved": "Rules saved. Forecasts re-run.", "rules.reset": "Restore defaults", "rules.hash": "Config fingerprint",
   "rules.bounds": "Allowed: {lo} to {hi}", "rules.invalid": "Check the highlighted values",
   "events.title": "Local event override", "events.sub": "Enter an area event as a demand multiplier. It is applied to the forecast quantiles before the risk simulation.",

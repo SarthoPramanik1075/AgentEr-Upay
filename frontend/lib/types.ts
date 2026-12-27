@@ -121,6 +121,7 @@ export interface RulesView {
     buffer_frac: number; coverage_prob: number; min_order_frac: number; high_threshold: number; watch_threshold: number;
     recon_tolerance: number; manual_report_agents: string[]; dependence_mode: DepMode; model_choice: "challenger" | "reference";
     coverage_by_tier: Record<string, number>; buffer_by_tier: Record<string, number>; topup_mult_by_tier: Record<string, number>;
+    alert_cooldown_days: number; alert_max_per_agent_day: number;
   };
   config_hash: string; bounds: Record<string, [number, number]>; defaults: Record<string, unknown>;
   model_risk_config: Record<string, number>; note: string;

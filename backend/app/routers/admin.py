@@ -47,6 +47,8 @@ class ConfigPatch(BaseModel):
     high_threshold: float | None = Field(default=None, allow_inf_nan=False)
     watch_threshold: float | None = Field(default=None, allow_inf_nan=False)
     recon_tolerance: float | None = Field(default=None, allow_inf_nan=False)
+    alert_cooldown_days: float | None = Field(default=None, allow_inf_nan=False)
+    alert_max_per_agent_day: float | None = Field(default=None, allow_inf_nan=False)
     dependence_mode: Literal["t_copula", "correlated", "ar1", "independent"] | None = None
     model_choice: Literal["challenger", "reference"] | None = None
     adaptive_mode: Literal["off", "suggest", "auto"] | None = None
