@@ -272,7 +272,7 @@ make test                      # macOS / Linux  (cd backend && python -m pytest 
 cd frontend && npm run lint && npm run build     # lint + TypeScript type-check + production build
 ```
 
-The backend suite has **119 tests** (about 4 min) and uses an isolated temporary database:
+The backend suite has **128 tests** (about 2 min) and uses an isolated temporary database:
 - **Auth and role isolation**: all 16 agents log in with their Agent ID and can read only their own data; agent to admin endpoints returns 403; no token returns 401.
 - **No leakage**: no ground-truth or generator column appears in any response outside the admin reveal.
 - **Train/serve consistency**: the serving path produces the same features and quantiles as the supplied code, and `run_forecast` equals the supplied `forecast_agent`; the serving module is byte-identical to the supplied file.
@@ -282,6 +282,7 @@ The backend suite has **119 tests** (about 4 min) and uses an isolated temporary
 - **Adaptive rules**: evidence gates and hard bounds on every adaptation, shrinkage, per-agent precedence over tier and global values, suggest / auto / off, approve and revert, and no use of rows after the simulation date.
 - **Unusual-demand detection**: the CUSUM and jump maths, censored (stock-out) days, an injected shock found and proposed, accept / dismiss / revoke, auto-mode limits, no leakage.
 - **Allocation**: budgets, trip limits, e-float funding cash orders, locks, high-risk protection and infeasible cases; API admin-only, what-if not saved, approve creates orders once.
+- **Evidence and alerts**: the three policies use identical demand and the habit arm reproduces the stored replay; alert-evidence and fairness cover every group and are admin-only; the alert cooldown and daily cap.
 - **Routing**: haversine distance, capacity, day length, priority, deterministic synthetic geography and the API.
 
 To verify by hand, follow [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
@@ -318,6 +319,7 @@ JSON, JWT bearer, one error envelope `{"error":{"code","message","details"}}`. A
 | `GET /admin/allocation`, `POST /admin/allocation/solve`, `PUT /admin/allocation/settings`, `POST /admin/allocation/approve` | network-wide optimised plan, what-if and fixed amounts, budgets, approve to orders |
 | `GET /admin/routes`, `PUT /admin/routes/settings`, `GET /admin/routing-evidence` | distributor routes for today's plan, vehicle settings, 200-agent evaluation |
 | `GET /admin/model-evidence` | model comparison, calibration, unseen tests, path dependence (admin; offline, synthetic) |
+| `GET /admin/policy-arms`, `GET /admin/alert-evidence`, `GET /admin/fairness` | habit vs fixed threshold vs hybrid on identical demand, alert precision / recall / lead time, the same metrics by agent group (admin; offline, synthetic) |
 | `GET /impact`, `GET /health` | static offline-evaluation JSON (labelled synthetic), health |
 
 The audit log records config changes, orders, cash reports, events, simulation-clock moves and failed logins.
@@ -336,6 +338,7 @@ All live in `backend/app/rules/business_rules.py` and are documented in code.
 - **Unusual demand** (`ml/anomaly.py`): a jump is two consecutive days beyond z = 1.64 and 25% off the median forecast; a shift is a CUSUM (k = 0.75, h = 5) with at least three days. Stock-out days only confirm upward moves. The proposed multiplier is 70% of the gap, because the model's lag features partly adapt by themselves.
 - **Allocation** (`rules/allocation_rules.py`): value of an order = avoided lost margin over 7 days − capital cost − trip cost, from the same Monte Carlo paths as the risk; limits are net cash and net e-float the distributor can send and trips per division; agents at HIGH risk are always served when physically possible (switchable). Placeholder economics from the ROI page.
 - **Routes** (`rules/routing.py`): cost = distance + 2 km per priority-weighted hour, nearest neighbour then 2-opt and or-opt, sweep split by cash limit, lowest-priority stops dropped and reported if the day is too short.
+- **Alert noise control** (configurable): a HIGH or WATCH risk alert is not repeated for the same agent within `alert_cooldown_days` (default 2), and at most `alert_max_per_agent_day` alerts (default 3, most severe first) are raised per agent per day. Report and capital alerts are never held back by the cooldown.
 - **Simulation clock.** Valid dates run from 2025-01-28 (28 days of history needed) to 2025-12-31; the reveal overlay needs 7 full days, so its last origin is 2025-12-24.
 
 ## 15. Offline evaluation results
@@ -362,6 +365,33 @@ All figures are on **synthetic data** and reproducible: `python -m scripts.event
 - **Network allocation.** On the two demo dates, against a simple plan within the same limits, the optimised plan costs 17% to 33% less and leaves 28% to 40% less expected unserved demand with fewer trips (7 vs 11 and 4 vs 5 orders). The money is small because the ROI placeholders value a lost transaction at 1% margin; change them on the ROI page and the plan follows. The per-agent rule plan alone would need net cash well above the limit (BDT 208k to 316k against 100k).
 - **Routes.** On a scaled synthetic network of 200 agents (the real data has two per division), the optimiser shortens total distance by 54% (1 vehicle per division), 42% (2) and 29% (4) against visiting agents in id order, and cuts priority-weighted waiting by 58%, 50% and 43%.
 - **Adaptive thresholds** have no counterfactual replay yet: they are explainable and bounded, but their benefit is not proven on this data.
+
+### Baselines, alert quality and fairness
+
+All on **synthetic data**, 16 agents, 1 Sep to 24 Dec 2025. Rebuild with `python -m ml_train.run three_arm` and `python -m scripts.alert_eval` (from `backend/`). Shown on the admin pages **ROI & coverage** and **Model**.
+
+**Three policies on identical demand.** The same replay engine, demand and noticing model for every arm. The fixed threshold is one BDT amount for all agents (30% of the median capacity: 23,000 cash, 19,000 e-float), which is how a simple rule-based tool would work.
+
+| Policy | Stock-out days | Unserved demand (BDT) | Orders |
+|---|---|---|---|
+| Agent habit (order below 30% of own capacity) | 66 | 667,849 | 288 |
+| Fixed BDT threshold | 104 | 960,171 | 510 |
+| **Hybrid** (habit buffer raised by the model's 95% requirement) | **30** | **288,567** | 435 |
+
+A single amount is too high for small rural agents and too low for large urban ones. Over a sweep of 10k to 75k, no fixed threshold matches the hybrid: the best (75k) still has 65 stock-out days and needs 1,173 orders.
+
+**Alert quality.** An event is a stock-out day in the ledger; an alert catches it if it fired in the 7 days before.
+
+| Trigger | Recall | Precision (stock-out within 7 days) | Alert episodes per agent-week |
+|---|---|---|---|
+| System HIGH | 0.94 | **0.29** | 0.86 |
+| System HIGH or WATCH | 0.98 | 0.25 | 1.08 |
+| Agent habit (below 30%) | 0.97 | 0.26 | 1.11 |
+| Fixed BDT threshold | 0.94 | 0.15 | 0.84 |
+
+The honest reading: the system is clearly better than a fixed threshold (almost twice the precision at the same recall), but only slightly better than the habit rule as a pure alarm. Median lead time is 6 days for every trigger, so it does not separate them. The model's value is in **how much** to top up (the hybrid row above), more than in **when** to alert.
+
+**Fairness by agent group.** The Model page shows accuracy (WAPE, 80% interval coverage), alert recall and precision, and stock-outs under habit and hybrid for each tier and each volume tercile. Groups with one or two agents are marked as too small to judge.
 
 ### ROI and the cost-optimal coverage (replenishment economics)
 
