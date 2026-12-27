@@ -295,7 +295,7 @@ Mock accounts only, no personal data.
 | Admin | `admin` | `admin123` |
 | Agent | Agent ID, e.g. `Agent A01` (also `A01` or `a01`) | `agent` + lowercase id, e.g. `agenta01` |
 
-The login page lists all 16 agents (A01 to A16) as one-click buttons; each lands on that agent's own pages. The simulation clock starts at **2025-09-01**. A five-minute judge walkthrough is in [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md). The full project report is [files/AgentEr_Upay_Project_Report.pdf](files/AgentEr_Upay_Project_Report.pdf).
+The login page lists all 16 agents (A01 to A16) as one-click buttons; each lands on that agent's own pages. The simulation clock starts at **2025-09-01**. A five-minute judge walkthrough is in [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md). The current project report and development plan (v2: the system as built, a gap analysis, the planned modules and the roadmap) is [docs/AgentEr_Upay_Project_Report_and_Development_Plan_v2.pdf](docs/AgentEr_Upay_Project_Report_and_Development_Plan_v2.pdf). The first-delivery report, [files/AgentEr_Upay_Project_Report.pdf](files/AgentEr_Upay_Project_Report.pdf), is kept for reference but predates the retrained model, path dependence, allocation and routing.
 
 ## 13. API reference
 
@@ -432,6 +432,7 @@ AgentEr-Upay/
 │  ├─ components/              shell, design system, charts, forecast views
 │  └─ lib/                     api client, i18n, dictionaries (en, bn)
 ├─ docs/DEMO_SCRIPT.md         five-minute judge walkthrough
+├─ docs/AgentEr_Upay_Project_Report_and_Development_Plan_v2.pdf   report and development plan (v2)
 ├─ scripts/                    seed / dev / test PowerShell scripts
 ├─ docker-compose.yml  Makefile  .env.example
 └─ README.md
