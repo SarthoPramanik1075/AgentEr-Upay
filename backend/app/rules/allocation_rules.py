@@ -186,7 +186,7 @@ def metrics(cands: list[Candidate], amounts: dict[str, float], v: float, lam: fl
     """Totals for a set of order sizes: orders, net cash, expected unserved over ALL agents, and money."""
     by_agent: dict[str, dict] = {}
     for c in cands:
-        a = by_agent.setdefault(c.agent_id, dict(cash=c.cash, ef=c.efloat, peak_c=c.peak_cash, peak_e=c.peak_efloat))
+        by_agent.setdefault(c.agent_id, dict(cash=c.cash, ef=c.efloat, peak_c=c.peak_cash, peak_e=c.peak_efloat))
     orders = trip = capital = 0.0
     net_cash = 0.0
     for c in cands:

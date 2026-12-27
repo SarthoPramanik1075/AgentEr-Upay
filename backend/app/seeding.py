@@ -12,12 +12,12 @@ import json
 from datetime import datetime, timezone
 
 import pandas as pd
-from sqlalchemy import select, text
+from sqlalchemy import text
 
 from . import settings
 from .auth import hash_password
 from .db import Base, SessionLocal, engine
-from .models import Agent, ConfigRow, User
+from .models import ConfigRow, User
 from .rules.business_rules import DEFAULT_RULES, reconcile
 
 DAILY_COLS = ["agent_id", "date", "observed_cashout", "observed_cashin", "opening_cash", "closing_cash",

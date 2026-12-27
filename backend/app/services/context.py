@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from .. import settings
 from ..db import engine
 from ..errors import ApiError
-from ..models import Agent, AuditLog, ConfigRow, Event, Report
+from ..models import AuditLog, ConfigRow, Event, Report
 from ..rules.business_rules import DEFAULT_RULES, reconcile
 
 LEDGER_COLS = ["date", "observed_cashout", "observed_cashin", "opening_cash", "closing_cash", "opening_efloat",

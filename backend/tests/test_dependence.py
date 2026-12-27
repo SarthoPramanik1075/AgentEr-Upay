@@ -13,7 +13,6 @@ from app.ml import serving
 from app.ml.dependence import CopulaRNG, ar1_corr, load_corr, nearest_psd_corr
 from app.ml.model_store import get_bundle
 from app.rules import business_rules as br
-from conftest import login
 
 N = 20000
 

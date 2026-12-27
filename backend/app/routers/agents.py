@@ -1,7 +1,6 @@
 """Agent-facing endpoints. Every path with {agent_id} is role-checked via authorize_agent (agents: own data only)."""
 from __future__ import annotations
 
-import math
 from datetime import date as Date
 
 from fastapi import APIRouter, Depends, Query
@@ -27,8 +26,8 @@ class CashReportIn(BaseModel):
 
 
 @router.get("/agents")
-def list_agents(_: User = Depends(require_admin), db: Session = Depends(get_db)):
-    ctx = Ctx(db)
+def list_agents(_: User = Depends(require_admin)):
+    ledger.ensure()                      # the agent table is loaded with the ledger on first use
     return [dict(agent_id=a["agent_id"], division=a["division"], location_type=a["location_type"],
                  capacity_cash=a["capacity_cash"], capacity_efloat=a["capacity_efloat"]) for a in ledger.agents.values()]
 
@@ -60,7 +59,6 @@ def history(agent_id: str, days: int = Query(60, ge=1, le=365), user: User = Dep
     ctx.agent(aid)
     g = ledger.frames[aid]
     g = g[g["date"] <= ctx.sim_date.isoformat()].tail(days)
-    reps = {r.date: r for r in db.scalars(select(Report).where(Report.agent_id == aid, Report.date.in_([d.strftime("%Y-%m-%d") for d in g["date"]])))}
     a = ctx.agent(aid)
     rows = []
     for r in g.itertuples():

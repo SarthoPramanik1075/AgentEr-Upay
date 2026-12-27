@@ -178,14 +178,13 @@ def detected_decide(detected_id: int, action: Literal["accept", "dismiss", "revo
 
 @router.get("/admin/events")
 def list_events(_: User = Depends(require_admin), db: Session = Depends(get_db)):
-    ctx = Ctx(db)
     return [dict(event_dict(e), label=event_label(e.kind))
             for e in db.scalars(select(Event).order_by(Event.id.desc()))]
 
 
 @router.post("/admin/events", status_code=201)
 def create_event(body: EventIn, user: User = Depends(require_admin), db: Session = Depends(get_db)):
-    ctx = Ctx(db)
+    ledger.ensure()                      # the agent table (for target validation) is loaded with the ledger
     if body.end_date < body.start_date:
         raise ApiError(422, "validation_error", "end_date must not be before start_date")
     if (body.end_date - body.start_date).days > 60:
