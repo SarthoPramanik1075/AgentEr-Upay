@@ -19,6 +19,7 @@ MAX_D = date.fromisoformat(settings.SIM_MAX_DATE)
 def state(ctx: Ctx) -> dict:
     d = ctx.sim_date
     return dict(date=d.isoformat(), weekday=d.strftime("%A"), min_date=settings.SIM_MIN_DATE, max_date=settings.SIM_MAX_DATE,
+                default_date=settings.SIM_DEFAULT_DATE,
                 reveal_max_date=settings.REVEAL_MAX_DATE, can_advance=d < MAX_D, can_reveal=d <= date.fromisoformat(settings.REVEAL_MAX_DATE),
                 synthetic_data=True)
 

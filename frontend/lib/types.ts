@@ -4,7 +4,7 @@ export type Role = "admin" | "agent";
 export interface User { username: string; role: Role; agent_id: string | null; display_name: string }
 
 export interface SimState {
-  date: string; weekday: string; min_date: string; max_date: string; reveal_max_date: string;
+  date: string; weekday: string; min_date: string; max_date: string; default_date: string; reveal_max_date: string;
   can_advance: boolean; can_reveal: boolean; synthetic_data: boolean;
 }
 
