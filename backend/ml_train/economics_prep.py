@@ -63,47 +63,15 @@ def prepare():
             req_c[k, di, ai], req_e[k, di, ai] = out["req_by_coverage"][pc]
     print(f"required levels: {time.time()-t0:.0f}s")
 
-    # ---- 2. demand series, capacities, starting balances, working days (safe columns only)
-    co = np.zeros((D, A)); ci = np.zeros((D, A)); cap_c = np.zeros(A); cap_e = np.zeros(A); cash0 = np.zeros(A); ef0 = np.zeros(A)
-    imputed_days = 0
-    for ai, aid in enumerate(agents):
-        g = df[df.agent_id == aid].set_index("date")
-        seg = g.loc[dates]
-        rows = F.index[(F.agent_id == aid) & (F.h == 1)]
-        order = F.loc[rows, "target_date"].to_numpy()
-        lookup = dict(zip(order, rows))
-        p = np.array([lookup[d] for d in dates.to_numpy()])
-        q75_co, q75_ci = Q["co"][p, 3], Q["ci"][p, 3]
-        so_c, so_e = (seg["cash_stockout"] == 1).to_numpy(), (seg["efloat_stockout"] == 1).to_numpy()
-        co[:, ai] = np.where(so_c, np.maximum(seg["observed_cashout"].to_numpy(), q75_co), seg["observed_cashout"].to_numpy())
-        ci[:, ai] = np.where(so_e, np.maximum(seg["observed_cashin"].to_numpy(), q75_ci), seg["observed_cashin"].to_numpy())
-        imputed_days += int(so_c.sum() + so_e.sum())
-        cap_c[ai], cap_e[ai] = seg["agent_capacity_cash"].iloc[0], seg["agent_capacity_efloat"].iloc[0]
-        prev = g.loc[pd.Timestamp(REPLAY_START) - pd.Timedelta(days=1)]
-        cash0[ai], ef0[ai] = prev["closing_cash"], prev["closing_efloat"]
-    cal = df[df.agent_id == agents[0]].set_index("date")["is_working_day"]
-    working = (cal.loc[pd.Timestamp(REPLAY_START):pd.Timestamp("2025-12-31")] == 1).to_numpy()
-    print(f"demand series ready ({imputed_days} stock-out days imputed): {time.time()-t0:.0f}s")
+    # ---- 2. demand series, capacities, starting balances, working days and noticing (safe columns only)
+    base, calib = replay_inputs(df, F, Q, agents, dates, t0)
+    cap_c, cap_e = base["cap_c"], base["cap_e"]
+    q_notice, target_so, target_orders = calib["notice_probability"], calib["ledger_stockout_days"], calib["ledger_orders"]
 
     # ---- 3. replay every configuration
     def per_agent(res):
         return {k: np.round(v, 2).tolist() for k, v in res.items()}
     configs = []
-    base = dict(co=co, ci=ci, working=working, cap_c=cap_c, cap_e=cap_e, cash0=cash0, ef0=ef0)
-    # calibrate how often an agent notices a low balance so the habit baseline reproduces the stock-out days RECORDED in the ledger
-    win = df[(df.date >= REPLAY_START) & (df.date <= REPLAY_END)]
-    target_so = int(((win.cash_stockout == 1) | (win.efloat_stockout == 1)).sum())
-    target_orders = int((win.cash_topup > 0).sum() + (win.efloat_topup > 0).sum())
-    notice = np.random.default_rng(7).random((D, A))
-    best = None
-    for q in np.round(np.arange(0.05, 1.0001, 0.05), 2):
-        r = replay.simulate("habit", notice=notice, q=q, **base)
-        gap = abs(float(r["stockout_days"].sum()) - target_so)
-        if best is None or gap < best[0]:
-            best = (gap, float(q), float(r["stockout_days"].sum()), float(r["orders"].sum()))
-    q_notice = best[1]
-    print(f"calibration: ledger shows {target_so} stock-out days and {target_orders} orders; habit with notice prob {q_notice} gives {best[2]:.0f} / {best[3]:.0f}")
-    base["notice"], base["q"] = notice, q_notice
     configs.append(dict(policy="habit", coverage=None, buffer=None, up=None, **per_agent(replay.simulate("habit", **base))))
     for k, pc in enumerate(COVS):
         for b in BUFFERS:
@@ -131,6 +99,52 @@ def prepare():
     )
     (DATA / "policy_outcomes.json").write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8")
     print(f"written {(DATA / 'policy_outcomes.json').stat().st_size // 1024} KB, {len(configs)} configs, {time.time()-t0:.0f}s")
+
+
+def replay_inputs(df, F, Q, agents, dates, t0=None):
+    """Demand series (stock-out days imputed from the model's P75; no ground truth), capacities, starting balances, working
+    days, and the calibrated draws for whether an agent notices a low balance. Every policy replay uses these, so all arms
+    see identical demand and identical noticing."""
+    t0 = time.time() if t0 is None else t0
+    D, A = len(dates), len(agents)
+    # ---- 2. demand series, capacities, starting balances, working days (safe columns only)
+    co = np.zeros((D, A)); ci = np.zeros((D, A)); cap_c = np.zeros(A); cap_e = np.zeros(A); cash0 = np.zeros(A); ef0 = np.zeros(A)
+    imputed_days = 0
+    for ai, aid in enumerate(agents):
+        g = df[df.agent_id == aid].set_index("date")
+        seg = g.loc[dates]
+        rows = F.index[(F.agent_id == aid) & (F.h == 1)]
+        order = F.loc[rows, "target_date"].to_numpy()
+        lookup = dict(zip(order, rows))
+        p = np.array([lookup[d] for d in dates.to_numpy()])
+        q75_co, q75_ci = Q["co"][p, 3], Q["ci"][p, 3]
+        so_c, so_e = (seg["cash_stockout"] == 1).to_numpy(), (seg["efloat_stockout"] == 1).to_numpy()
+        co[:, ai] = np.where(so_c, np.maximum(seg["observed_cashout"].to_numpy(), q75_co), seg["observed_cashout"].to_numpy())
+        ci[:, ai] = np.where(so_e, np.maximum(seg["observed_cashin"].to_numpy(), q75_ci), seg["observed_cashin"].to_numpy())
+        imputed_days += int(so_c.sum() + so_e.sum())
+        cap_c[ai], cap_e[ai] = seg["agent_capacity_cash"].iloc[0], seg["agent_capacity_efloat"].iloc[0]
+        prev = g.loc[pd.Timestamp(REPLAY_START) - pd.Timedelta(days=1)]
+        cash0[ai], ef0[ai] = prev["closing_cash"], prev["closing_efloat"]
+    cal = df[df.agent_id == agents[0]].set_index("date")["is_working_day"]
+    working = (cal.loc[pd.Timestamp(REPLAY_START):pd.Timestamp("2025-12-31")] == 1).to_numpy()
+    print(f"demand series ready ({imputed_days} stock-out days imputed): {time.time()-t0:.0f}s")
+
+    base = dict(co=co, ci=ci, working=working, cap_c=cap_c, cap_e=cap_e, cash0=cash0, ef0=ef0)
+    # calibrate how often an agent notices a low balance so the habit baseline reproduces the stock-out days RECORDED in the ledger
+    win = df[(df.date >= REPLAY_START) & (df.date <= REPLAY_END)]
+    target_so = int(((win.cash_stockout == 1) | (win.efloat_stockout == 1)).sum())
+    target_orders = int((win.cash_topup > 0).sum() + (win.efloat_topup > 0).sum())
+    notice = np.random.default_rng(7).random((D, A))
+    best = None
+    for q in np.round(np.arange(0.05, 1.0001, 0.05), 2):
+        r = replay.simulate("habit", notice=notice, q=q, **base)
+        gap = abs(float(r["stockout_days"].sum()) - target_so)
+        if best is None or gap < best[0]:
+            best = (gap, float(q), float(r["stockout_days"].sum()), float(r["orders"].sum()))
+    q_notice = best[1]
+    print(f"calibration: ledger shows {target_so} stock-out days and {target_orders} orders; habit with notice prob {q_notice} gives {best[2]:.0f} / {best[3]:.0f}")
+    base["notice"], base["q"] = notice, q_notice
+    return base, dict(notice_probability=q_notice, ledger_stockout_days=target_so, ledger_orders=target_orders)
 
 
 if __name__ == "__main__":

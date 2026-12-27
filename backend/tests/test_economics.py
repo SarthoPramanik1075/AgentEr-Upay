@@ -39,8 +39,9 @@ def test_replay_conserves_float_and_never_goes_negative():
     cap = np.full(A, 2e5)
     cash0, ef0 = np.full(A, 8e4), np.full(A, 9e4)
     req = np.full((D, A), 9e4)
-    for pol in ("habit", "hybrid", "model_only"):
-        r = replay.simulate(pol, co, ci, working, cap, cap, cash0, ef0, req_c=req, req_e=req, u=2.0, notice=rng.random((D, A)), q=0.6)
+    for pol in ("habit", "hybrid", "model_only", "threshold"):
+        r = replay.simulate(pol, co, ci, working, cap, cap, cash0, ef0, req_c=req, req_e=req, u=2.0, notice=rng.random((D, A)), q=0.6,
+                            fix_c=5e4, fix_e=5e4)
         assert np.allclose(r["final_total"], cash0 + ef0)            # a top-up only converts one balance into the other
         assert (r["min_balance"] >= -1e-6).all() and (r["unserved"] >= 0).all()
 
@@ -124,3 +125,18 @@ def test_economics_api_is_admin_only_validated_audited_and_apply_works(client, a
     assert client.post("/admin/economics/apply-optimum", headers=agent_a01).status_code == 403
     text = json.dumps(v)
     assert not any(k in text for k in ("true_cashout", "true_cashin", "unserved_cashout", "base_cashout", "noise_std"))
+
+
+def test_three_arm_comparison_uses_identical_demand_and_is_admin_only(client, admin, agent_a01):
+    assert client.get("/admin/policy-arms", headers=agent_a01).status_code == 403
+    r = client.get("/admin/policy-arms", headers=admin).json()
+    arms = {a["key"]: a for a in r["arms"]}
+    assert set(arms) == {"habit", "threshold", "hybrid"}
+    o = ec.outcomes()
+    habit = next(c for c in o["configs"] if c["policy"] == "habit")
+    assert arms["habit"]["stockout_days"] == round(sum(habit["stockout_days"]))      # same replay inputs as the ROI model
+    assert arms["hybrid"]["stockout_days"] < arms["habit"]["stockout_days"] < arms["threshold"]["stockout_days"]
+    # no single network-wide threshold in the sweep matches the hybrid on stock-outs
+    assert min(s["stockout_days"] for s in r["threshold_sweep"]) > arms["hybrid"]["stockout_days"]
+    assert sum(t["agents"] for t in arms["threshold"]["by_tier"].values()) == 16
+    assert "true_cashout" not in json.dumps(r)

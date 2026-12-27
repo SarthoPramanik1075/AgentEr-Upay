@@ -1,0 +1,530 @@
+{
+ "stamp": "Synthetic data. Replay of 16 agents, 1 Sep to 24 Dec 2025, identical demand for every arm; stock-out days imputed from the model (no ground truth).",
+ "period": {
+  "start": "2025-09-01",
+  "end": "2025-12-24",
+  "days": 115
+ },
+ "agents": [
+  "A01",
+  "A02",
+  "A03",
+  "A04",
+  "A05",
+  "A06",
+  "A07",
+  "A08",
+  "A09",
+  "A10",
+  "A11",
+  "A12",
+  "A13",
+  "A14",
+  "A15",
+  "A16"
+ ],
+ "tiers": {
+  "A01": "garment_urban",
+  "A02": "rural",
+  "A03": "market_urban",
+  "A04": "rural",
+  "A05": "university_urban",
+  "A06": "rural",
+  "A07": "market_urban",
+  "A08": "rural",
+  "A09": "market_urban",
+  "A10": "rural",
+  "A11": "remittance_urban",
+  "A12": "rural",
+  "A13": "market_urban",
+  "A14": "rural",
+  "A15": "university_urban",
+  "A16": "rural"
+ },
+ "capacity_cash": [
+  180000,
+  55000,
+  160000,
+  50000,
+  110000,
+  42000,
+  130000,
+  38000,
+  100000,
+  36000,
+  140000,
+  60000,
+  95000,
+  40000,
+  100000,
+  35000
+ ],
+ "capacity_efloat": [
+  150000,
+  45000,
+  130000,
+  40000,
+  90000,
+  35000,
+  110000,
+  32000,
+  85000,
+  30000,
+  110000,
+  48000,
+  80000,
+  33000,
+  82000,
+  28000
+ ],
+ "arms": [
+  {
+   "key": "habit",
+   "stockout_days": 66,
+   "unserved": 667849,
+   "orders": 288,
+   "by_tier": {
+    "garment_urban": {
+     "agents": 1,
+     "stockout_days": 18,
+     "unserved": 347839,
+     "orders": 25
+    },
+    "market_urban": {
+     "agents": 4,
+     "stockout_days": 21,
+     "unserved": 149208,
+     "orders": 70
+    },
+    "remittance_urban": {
+     "agents": 1,
+     "stockout_days": 6,
+     "unserved": 47160,
+     "orders": 21
+    },
+    "rural": {
+     "agents": 8,
+     "stockout_days": 14,
+     "unserved": 67554,
+     "orders": 128
+    },
+    "university_urban": {
+     "agents": 2,
+     "stockout_days": 7,
+     "unserved": 56088,
+     "orders": 44
+    }
+   }
+  },
+  {
+   "key": "threshold",
+   "cash_threshold": 23000.0,
+   "efloat_threshold": 19000.0,
+   "stockout_days": 104,
+   "unserved": 960171,
+   "orders": 510,
+   "by_tier": {
+    "garment_urban": {
+     "agents": 1,
+     "stockout_days": 21,
+     "unserved": 372671,
+     "orders": 20
+    },
+    "market_urban": {
+     "agents": 4,
+     "stockout_days": 37,
+     "unserved": 240055,
+     "orders": 56
+    },
+    "remittance_urban": {
+     "agents": 1,
+     "stockout_days": 12,
+     "unserved": 148962,
+     "orders": 16
+    },
+    "rural": {
+     "agents": 8,
+     "stockout_days": 11,
+     "unserved": 41307,
+     "orders": 382
+    },
+    "university_urban": {
+     "agents": 2,
+     "stockout_days": 23,
+     "unserved": 157176,
+     "orders": 36
+    }
+   }
+  },
+  {
+   "key": "hybrid",
+   "coverage": 0.95,
+   "buffer": 0.1,
+   "stockout_days": 30,
+   "unserved": 288567,
+   "orders": 435,
+   "by_tier": {
+    "garment_urban": {
+     "agents": 1,
+     "stockout_days": 11,
+     "unserved": 172907,
+     "orders": 39
+    },
+    "market_urban": {
+     "agents": 4,
+     "stockout_days": 8,
+     "unserved": 35701,
+     "orders": 117
+    },
+    "remittance_urban": {
+     "agents": 1,
+     "stockout_days": 2,
+     "unserved": 36746,
+     "orders": 34
+    },
+    "rural": {
+     "agents": 8,
+     "stockout_days": 6,
+     "unserved": 25130,
+     "orders": 183
+    },
+    "university_urban": {
+     "agents": 2,
+     "stockout_days": 3,
+     "unserved": 18082,
+     "orders": 62
+    }
+   }
+  }
+ ],
+ "threshold_sweep": [
+  {
+   "cash_threshold": 10000,
+   "efloat_threshold": 8000,
+   "stockout_days": 171,
+   "unserved": 1360147,
+   "orders": 210,
+   "by_tier": {
+    "garment_urban": {
+     "agents": 1,
+     "stockout_days": 23,
+     "unserved": 420121,
+     "orders": 19
+    },
+    "market_urban": {
+     "agents": 4,
+     "stockout_days": 51,
+     "unserved": 313497,
+     "orders": 47
+    },
+    "remittance_urban": {
+     "agents": 1,
+     "stockout_days": 19,
+     "unserved": 233651,
+     "orders": 12
+    },
+    "rural": {
+     "agents": 8,
+     "stockout_days": 45,
+     "unserved": 188435,
+     "orders": 101
+    },
+    "university_urban": {
+     "agents": 2,
+     "stockout_days": 33,
+     "unserved": 204445,
+     "orders": 31
+    }
+   }
+  },
+  {
+   "cash_threshold": 15000,
+   "efloat_threshold": 12000,
+   "stockout_days": 128,
+   "unserved": 1216319,
+   "orders": 256,
+   "by_tier": {
+    "garment_urban": {
+     "agents": 1,
+     "stockout_days": 23,
+     "unserved": 420121,
+     "orders": 19
+    },
+    "market_urban": {
+     "agents": 4,
+     "stockout_days": 47,
+     "unserved": 308089,
+     "orders": 49
+    },
+    "remittance_urban": {
+     "agents": 1,
+     "stockout_days": 16,
+     "unserved": 194036,
+     "orders": 13
+    },
+    "rural": {
+     "agents": 8,
+     "stockout_days": 14,
+     "unserved": 69625,
+     "orders": 143
+    },
+    "university_urban": {
+     "agents": 2,
+     "stockout_days": 28,
+     "unserved": 224448,
+     "orders": 32
+    }
+   }
+  },
+  {
+   "cash_threshold": 20000,
+   "efloat_threshold": 17000,
+   "stockout_days": 115,
+   "unserved": 1057055,
+   "orders": 395,
+   "by_tier": {
+    "garment_urban": {
+     "agents": 1,
+     "stockout_days": 27,
+     "unserved": 460415,
+     "orders": 19
+    },
+    "market_urban": {
+     "agents": 4,
+     "stockout_days": 35,
+     "unserved": 234588,
+     "orders": 56
+    },
+    "remittance_urban": {
+     "agents": 1,
+     "stockout_days": 11,
+     "unserved": 95033,
+     "orders": 15
+    },
+    "rural": {
+     "agents": 8,
+     "stockout_days": 11,
+     "unserved": 55083,
+     "orders": 271
+    },
+    "university_urban": {
+     "agents": 2,
+     "stockout_days": 31,
+     "unserved": 211936,
+     "orders": 34
+    }
+   }
+  },
+  {
+   "cash_threshold": 25000,
+   "efloat_threshold": 21000,
+   "stockout_days": 85,
+   "unserved": 900392,
+   "orders": 605,
+   "by_tier": {
+    "garment_urban": {
+     "agents": 1,
+     "stockout_days": 21,
+     "unserved": 372671,
+     "orders": 20
+    },
+    "market_urban": {
+     "agents": 4,
+     "stockout_days": 29,
+     "unserved": 240305,
+     "orders": 59
+    },
+    "remittance_urban": {
+     "agents": 1,
+     "stockout_days": 13,
+     "unserved": 165525,
+     "orders": 16
+    },
+    "rural": {
+     "agents": 8,
+     "stockout_days": 5,
+     "unserved": 28058,
+     "orders": 472
+    },
+    "university_urban": {
+     "agents": 2,
+     "stockout_days": 17,
+     "unserved": 93833,
+     "orders": 38
+    }
+   }
+  },
+  {
+   "cash_threshold": 30000,
+   "efloat_threshold": 25000,
+   "stockout_days": 74,
+   "unserved": 781579,
+   "orders": 731,
+   "by_tier": {
+    "garment_urban": {
+     "agents": 1,
+     "stockout_days": 23,
+     "unserved": 463375,
+     "orders": 20
+    },
+    "market_urban": {
+     "agents": 4,
+     "stockout_days": 23,
+     "unserved": 159778,
+     "orders": 64
+    },
+    "remittance_urban": {
+     "agents": 1,
+     "stockout_days": 11,
+     "unserved": 80546,
+     "orders": 16
+    },
+    "rural": {
+     "agents": 8,
+     "stockout_days": 9,
+     "unserved": 27030,
+     "orders": 588
+    },
+    "university_urban": {
+     "agents": 2,
+     "stockout_days": 8,
+     "unserved": 50850,
+     "orders": 43
+    }
+   }
+  },
+  {
+   "cash_threshold": 40000,
+   "efloat_threshold": 33000,
+   "stockout_days": 86,
+   "unserved": 723108,
+   "orders": 840,
+   "by_tier": {
+    "garment_urban": {
+     "agents": 1,
+     "stockout_days": 21,
+     "unserved": 380447,
+     "orders": 22
+    },
+    "market_urban": {
+     "agents": 4,
+     "stockout_days": 18,
+     "unserved": 128594,
+     "orders": 77
+    },
+    "remittance_urban": {
+     "agents": 1,
+     "stockout_days": 8,
+     "unserved": 67613,
+     "orders": 20
+    },
+    "rural": {
+     "agents": 8,
+     "stockout_days": 32,
+     "unserved": 94969,
+     "orders": 671
+    },
+    "university_urban": {
+     "agents": 2,
+     "stockout_days": 7,
+     "unserved": 51484,
+     "orders": 50
+    }
+   }
+  },
+  {
+   "cash_threshold": 50000,
+   "efloat_threshold": 41000,
+   "stockout_days": 80,
+   "unserved": 690205,
+   "orders": 904,
+   "by_tier": {
+    "garment_urban": {
+     "agents": 1,
+     "stockout_days": 20,
+     "unserved": 414744,
+     "orders": 23
+    },
+    "market_urban": {
+     "agents": 4,
+     "stockout_days": 10,
+     "unserved": 74669,
+     "orders": 111
+    },
+    "remittance_urban": {
+     "agents": 1,
+     "stockout_days": 4,
+     "unserved": 45831,
+     "orders": 23
+    },
+    "rural": {
+     "agents": 8,
+     "stockout_days": 43,
+     "unserved": 136878,
+     "orders": 675
+    },
+    "university_urban": {
+     "agents": 2,
+     "stockout_days": 3,
+     "unserved": 18082,
+     "orders": 72
+    }
+   }
+  },
+  {
+   "cash_threshold": 75000,
+   "efloat_threshold": 62000,
+   "stockout_days": 65,
+   "unserved": 409610,
+   "orders": 1173,
+   "by_tier": {
+    "garment_urban": {
+     "agents": 1,
+     "stockout_days": 13,
+     "unserved": 199010,
+     "orders": 34
+    },
+    "market_urban": {
+     "agents": 4,
+     "stockout_days": 7,
+     "unserved": 30776,
+     "orders": 256
+    },
+    "remittance_urban": {
+     "agents": 1,
+     "stockout_days": 2,
+     "unserved": 36746,
+     "orders": 43
+    },
+    "rural": {
+     "agents": 8,
+     "stockout_days": 40,
+     "unserved": 122265,
+     "orders": 678
+    },
+    "university_urban": {
+     "agents": 2,
+     "stockout_days": 3,
+     "unserved": 20812,
+     "orders": 162
+    }
+   }
+  }
+ ],
+ "best_threshold_in_sweep": {
+  "cash_threshold": 75000,
+  "stockout_days": 65,
+  "orders": 1173
+ },
+ "calibration": {
+  "notice_probability": 0.6,
+  "ledger_stockout_days": 64,
+  "ledger_orders": 307
+ },
+ "method": {
+  "threshold_rule": "reorder when a balance is below one BDT amount, the same for every agent; top up to max(65% of capacity, that amount)",
+  "threshold_default": "30% of the median agent's capacity (cash); e-float scaled by the median e-float/cash capacity ratio",
+  "hybrid": "habit buffer raised by the model's 95% requirement (safety buffer 10%, order up to the level)",
+  "noticing": "every arm uses the same calibrated draws for whether the agent acts on a low balance that day"
+ }
+}

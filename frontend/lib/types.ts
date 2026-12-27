@@ -262,3 +262,17 @@ export interface EconomicsView {
   optimum_params: Record<string, { coverage: number; buffer: number; up: number }>;
   applied: Record<string, { coverage: number; buffer: number; up: number }>;
 }
+
+/** GET /admin/policy-arms: agent habit vs one fixed BDT threshold vs the hybrid policy, on identical replayed demand. */
+export interface ArmTotals { stockout_days: number; unserved: number; orders: number }
+export interface ArmTier extends ArmTotals { agents: number }
+export interface PolicyArm extends ArmTotals {
+  key: "habit" | "threshold" | "hybrid"; by_tier: Record<string, ArmTier>;
+  cash_threshold?: number; efloat_threshold?: number; coverage?: number; buffer?: number;
+}
+export interface PolicyArms {
+  stamp: string; period: { start: string; end: string; days: number }; agents: string[]; tiers: Record<string, string>;
+  arms: PolicyArm[];
+  threshold_sweep: (ArmTotals & { cash_threshold: number; efloat_threshold: number; by_tier: Record<string, ArmTier> })[];
+  best_threshold_in_sweep: { cash_threshold: number; stockout_days: number; orders: number };
+}

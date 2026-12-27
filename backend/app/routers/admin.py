@@ -162,6 +162,16 @@ def detected_events(_: User = Depends(require_admin), db: Session = Depends(get_
     return anomalies.listing(Ctx(db))
 
 
+@router.get("/admin/policy-arms")
+def policy_arms(_: User = Depends(require_admin)):
+    """The project plan's head-to-head on identical demand: agent habit, one fixed BDT threshold for everyone, and our hybrid
+    policy, with a sweep of threshold values and a per-tier breakdown. Offline replay, synthetic data, no ground truth."""
+    path = settings.BACKEND / "app" / "data" / "three_arm.json"
+    if not path.exists():
+        raise ApiError(404, "not_found", "Run `python -m ml_train.run three_arm` (from backend/) to generate the comparison")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
 @router.get("/admin/detection-evidence")
 def detection_evidence(_: User = Depends(require_admin)):
     """Offline shock-injection evaluation of the detector (false-alarm rate, detection rate and delay). Synthetic data."""
