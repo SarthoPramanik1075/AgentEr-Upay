@@ -140,3 +140,21 @@ def test_three_arm_comparison_uses_identical_demand_and_is_admin_only(client, ad
     assert min(s["stockout_days"] for s in r["threshold_sweep"]) > arms["hybrid"]["stockout_days"]
     assert sum(t["agents"] for t in arms["threshold"]["by_tier"].values()) == 16
     assert "true_cashout" not in json.dumps(r)
+
+
+def test_alert_evidence_and_fairness_cover_every_group_and_stay_admin_only(client, admin, agent_a01):
+    for path in ("/admin/alert-evidence", "/admin/fairness"):
+        assert client.get(path, headers=agent_a01).status_code == 403
+    al = client.get("/admin/alert-evidence", headers=admin).json()
+    tr = al["triggers"]
+    assert set(tr) == {"system_high", "system_high_or_watch", "habit_below_30pct", "fixed_threshold"}
+    o = tr["system_high"]["overall"]
+    assert o["events"] > 0 and 0 <= o["recall"] <= 1 and 0 <= o["precision_7d"] <= 1
+    # the app's alerts are more precise than one fixed threshold for everyone
+    assert o["precision_7d"] > tr["fixed_threshold"]["overall"]["precision_7d"]
+    assert sum(g["agents"] for g in tr["system_high"]["by_volume"].values()) == 16
+    f = client.get("/admin/fairness", headers=admin).json()
+    assert sum(r["agents"] for r in f["by_tier"]) == 16 and len(f["by_volume"]) == 3
+    assert all(r["small_group"] == (r["agents"] <= 2) for r in f["by_tier"])
+    assert all(r["wape_co"] is not None and r["coverage80_co"] is not None for r in f["by_tier"])
+    assert "true_cashout" not in json.dumps(al) + json.dumps(f)

@@ -17,7 +17,7 @@ from ..errors import ApiError
 from ..ml.model_store import default_risk_config
 from ..models import Alert, AuditLog, Event, User
 from ..rules import business_rules as br
-from ..services import adaptive, anomalies, dispatch, overview as overview_svc
+from ..services import adaptive, anomalies, dispatch, evidence, overview as overview_svc
 from ..services.alerts import alert_dict
 from ..services.context import Ctx, audit, event_dict, event_label, ledger, now_iso, set_config
 
@@ -166,10 +166,20 @@ def detected_events(_: User = Depends(require_admin), db: Session = Depends(get_
 def policy_arms(_: User = Depends(require_admin)):
     """The project plan's head-to-head on identical demand: agent habit, one fixed BDT threshold for everyone, and our hybrid
     policy, with a sweep of threshold values and a per-tier breakdown. Offline replay, synthetic data, no ground truth."""
-    path = settings.BACKEND / "app" / "data" / "three_arm.json"
-    if not path.exists():
-        raise ApiError(404, "not_found", "Run `python -m ml_train.run three_arm` (from backend/) to generate the comparison")
-    return json.loads(path.read_text(encoding="utf-8"))
+    return evidence.policy_arms()
+
+
+@router.get("/admin/alert-evidence")
+def alert_evidence(_: User = Depends(require_admin)):
+    """Alert precision, recall and lead time against the stock-outs recorded in the ledger, for the app's alerts and for
+    two simple triggers (agent habit, one fixed threshold), overall, by agent type and by volume tercile. Synthetic data."""
+    return evidence.alert_evidence()
+
+
+@router.get("/admin/fairness")
+def fairness(_: User = Depends(require_admin)):
+    """Forecast error, interval coverage, alert quality and stock-out reduction per agent type; alert quality per volume tercile."""
+    return evidence.fairness()
 
 
 @router.get("/admin/detection-evidence")

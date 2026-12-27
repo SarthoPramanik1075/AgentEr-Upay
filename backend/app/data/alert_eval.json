@@ -1,0 +1,652 @@
+{
+ "stamp": "Synthetic data. Stock-out days are those recorded in the ledger (produced without the app's advice); alerts come from the app's own forecast each night.",
+ "period": {
+  "start": "2025-09-01",
+  "end": "2025-12-24",
+  "nights": 115
+ },
+ "lookback_days": 7,
+ "thresholds": {
+  "high_threshold": 50.0,
+  "watch_threshold": 30.0
+ },
+ "volume_terciles": {
+  "A01": {
+   "tercile": "3_high",
+   "mean_daily_flow": 97288
+  },
+  "A02": {
+   "tercile": "2_mid",
+   "mean_daily_flow": 24371
+  },
+  "A03": {
+   "tercile": "3_high",
+   "mean_daily_flow": 87148
+  },
+  "A04": {
+   "tercile": "1_low",
+   "mean_daily_flow": 21713
+  },
+  "A05": {
+   "tercile": "3_high",
+   "mean_daily_flow": 52348
+  },
+  "A06": {
+   "tercile": "1_low",
+   "mean_daily_flow": 17046
+  },
+  "A07": {
+   "tercile": "3_high",
+   "mean_daily_flow": 65956
+  },
+  "A08": {
+   "tercile": "1_low",
+   "mean_daily_flow": 15854
+  },
+  "A09": {
+   "tercile": "2_mid",
+   "mean_daily_flow": 52117
+  },
+  "A10": {
+   "tercile": "1_low",
+   "mean_daily_flow": 16283
+  },
+  "A11": {
+   "tercile": "3_high",
+   "mean_daily_flow": 73519
+  },
+  "A12": {
+   "tercile": "2_mid",
+   "mean_daily_flow": 26937
+  },
+  "A13": {
+   "tercile": "2_mid",
+   "mean_daily_flow": 48065
+  },
+  "A14": {
+   "tercile": "1_low",
+   "mean_daily_flow": 16870
+  },
+  "A15": {
+   "tercile": "2_mid",
+   "mean_daily_flow": 48701
+  },
+  "A16": {
+   "tercile": "1_low",
+   "mean_daily_flow": 13684
+  }
+ },
+ "triggers": {
+  "system_high": {
+   "overall": {
+    "events": 64,
+    "caught": 60,
+    "recall": 0.938,
+    "median_lead_days": 6.0,
+    "mean_lead_days": 4.72,
+    "alerts": 500,
+    "precision_window": 0.198,
+    "precision_7d": 0.288,
+    "alert_rate": 0.1359,
+    "episodes": 227,
+    "episode_precision_7d": 0.247,
+    "episodes_per_agent_week": 0.864
+   },
+   "by_tier": {
+    "garment_urban": {
+     "agents": 1,
+     "events": 11,
+     "caught": 11,
+     "recall": 1.0,
+     "median_lead_days": 7,
+     "mean_lead_days": 6.55,
+     "alerts": 75,
+     "precision_window": 0.267,
+     "precision_7d": 0.44,
+     "alert_rate": 0.3261,
+     "episodes": 18,
+     "episode_precision_7d": 0.333,
+     "episodes_per_agent_week": 1.096
+    },
+    "market_urban": {
+     "agents": 4,
+     "events": 19,
+     "caught": 17,
+     "recall": 0.895,
+     "median_lead_days": 4,
+     "mean_lead_days": 4.12,
+     "alerts": 118,
+     "precision_window": 0.237,
+     "precision_7d": 0.322,
+     "alert_rate": 0.1283,
+     "episodes": 57,
+     "episode_precision_7d": 0.298,
+     "episodes_per_agent_week": 0.867
+    },
+    "remittance_urban": {
+     "agents": 1,
+     "events": 5,
+     "caught": 5,
+     "recall": 1.0,
+     "median_lead_days": 6,
+     "mean_lead_days": 5.8,
+     "alerts": 38,
+     "precision_window": 0.211,
+     "precision_7d": 0.316,
+     "alert_rate": 0.1652,
+     "episodes": 18,
+     "episode_precision_7d": 0.333,
+     "episodes_per_agent_week": 1.096
+    },
+    "rural": {
+     "agents": 8,
+     "events": 23,
+     "caught": 21,
+     "recall": 0.913,
+     "median_lead_days": 3,
+     "mean_lead_days": 3.95,
+     "alerts": 185,
+     "precision_window": 0.173,
+     "precision_7d": 0.227,
+     "alert_rate": 0.1005,
+     "episodes": 92,
+     "episode_precision_7d": 0.185,
+     "episodes_per_agent_week": 0.7
+    },
+    "university_urban": {
+     "agents": 2,
+     "events": 6,
+     "caught": 6,
+     "recall": 1.0,
+     "median_lead_days": 5.0,
+     "mean_lead_days": 4.83,
+     "alerts": 84,
+     "precision_window": 0.131,
+     "precision_7d": 0.226,
+     "alert_rate": 0.1826,
+     "episodes": 42,
+     "episode_precision_7d": 0.238,
+     "episodes_per_agent_week": 1.278
+    }
+   },
+   "by_volume": {
+    "1_low": {
+     "agents": 6,
+     "events": 10,
+     "caught": 9,
+     "recall": 0.9,
+     "median_lead_days": 6,
+     "mean_lead_days": 4.89,
+     "alerts": 101,
+     "precision_window": 0.168,
+     "precision_7d": 0.228,
+     "alert_rate": 0.0732,
+     "episodes": 53,
+     "episode_precision_7d": 0.17,
+     "episodes_per_agent_week": 0.538
+    },
+    "2_mid": {
+     "agents": 5,
+     "events": 25,
+     "caught": 22,
+     "recall": 0.88,
+     "median_lead_days": 3.0,
+     "mean_lead_days": 3.55,
+     "alerts": 175,
+     "precision_window": 0.171,
+     "precision_7d": 0.234,
+     "alert_rate": 0.1522,
+     "episodes": 84,
+     "episode_precision_7d": 0.25,
+     "episodes_per_agent_week": 1.023
+    },
+    "3_high": {
+     "agents": 5,
+     "events": 29,
+     "caught": 29,
+     "recall": 1.0,
+     "median_lead_days": 6,
+     "mean_lead_days": 5.55,
+     "alerts": 224,
+     "precision_window": 0.232,
+     "precision_7d": 0.357,
+     "alert_rate": 0.1948,
+     "episodes": 90,
+     "episode_precision_7d": 0.289,
+     "episodes_per_agent_week": 1.096
+    }
+   }
+  },
+  "system_high_or_watch": {
+   "overall": {
+    "events": 64,
+    "caught": 63,
+    "recall": 0.984,
+    "median_lead_days": 6,
+    "mean_lead_days": 5.44,
+    "alerts": 710,
+    "precision_window": 0.154,
+    "precision_7d": 0.254,
+    "alert_rate": 0.1929,
+    "episodes": 284,
+    "episode_precision_7d": 0.222,
+    "episodes_per_agent_week": 1.08
+   },
+   "by_tier": {
+    "garment_urban": {
+     "agents": 1,
+     "events": 11,
+     "caught": 11,
+     "recall": 1.0,
+     "median_lead_days": 7,
+     "mean_lead_days": 6.82,
+     "alerts": 89,
+     "precision_window": 0.225,
+     "precision_7d": 0.438,
+     "alert_rate": 0.387,
+     "episodes": 18,
+     "episode_precision_7d": 0.278,
+     "episodes_per_agent_week": 1.096
+    },
+    "market_urban": {
+     "agents": 4,
+     "events": 19,
+     "caught": 18,
+     "recall": 0.947,
+     "median_lead_days": 6.5,
+     "mean_lead_days": 5.56,
+     "alerts": 190,
+     "precision_window": 0.184,
+     "precision_7d": 0.284,
+     "alert_rate": 0.2065,
+     "episodes": 79,
+     "episode_precision_7d": 0.266,
+     "episodes_per_agent_week": 1.202
+    },
+    "remittance_urban": {
+     "agents": 1,
+     "events": 5,
+     "caught": 5,
+     "recall": 1.0,
+     "median_lead_days": 6,
+     "mean_lead_days": 6.0,
+     "alerts": 54,
+     "precision_window": 0.148,
+     "precision_7d": 0.241,
+     "alert_rate": 0.2348,
+     "episodes": 24,
+     "episode_precision_7d": 0.25,
+     "episodes_per_agent_week": 1.461
+    },
+    "rural": {
+     "agents": 8,
+     "events": 23,
+     "caught": 23,
+     "recall": 1.0,
+     "median_lead_days": 5,
+     "mean_lead_days": 4.61,
+     "alerts": 263,
+     "precision_window": 0.133,
+     "precision_7d": 0.194,
+     "alert_rate": 0.1429,
+     "episodes": 115,
+     "episode_precision_7d": 0.174,
+     "episodes_per_agent_week": 0.875
+    },
+    "university_urban": {
+     "agents": 2,
+     "events": 6,
+     "caught": 6,
+     "recall": 1.0,
+     "median_lead_days": 5.5,
+     "mean_lead_days": 5.33,
+     "alerts": 114,
+     "precision_window": 0.096,
+     "precision_7d": 0.202,
+     "alert_rate": 0.2478,
+     "episodes": 48,
+     "episode_precision_7d": 0.229,
+     "episodes_per_agent_week": 1.461
+    }
+   },
+   "by_volume": {
+    "1_low": {
+     "agents": 6,
+     "events": 10,
+     "caught": 10,
+     "recall": 1.0,
+     "median_lead_days": 6.0,
+     "mean_lead_days": 5.0,
+     "alerts": 147,
+     "precision_window": 0.122,
+     "precision_7d": 0.177,
+     "alert_rate": 0.1065,
+     "episodes": 75,
+     "episode_precision_7d": 0.147,
+     "episodes_per_agent_week": 0.761
+    },
+    "2_mid": {
+     "agents": 5,
+     "events": 25,
+     "caught": 24,
+     "recall": 0.96,
+     "median_lead_days": 5.0,
+     "mean_lead_days": 4.67,
+     "alerts": 256,
+     "precision_window": 0.152,
+     "precision_7d": 0.238,
+     "alert_rate": 0.2226,
+     "episodes": 101,
+     "episode_precision_7d": 0.248,
+     "episodes_per_agent_week": 1.23
+    },
+    "3_high": {
+     "agents": 5,
+     "events": 29,
+     "caught": 29,
+     "recall": 1.0,
+     "median_lead_days": 7,
+     "mean_lead_days": 6.24,
+     "alerts": 307,
+     "precision_window": 0.169,
+     "precision_7d": 0.303,
+     "alert_rate": 0.267,
+     "episodes": 108,
+     "episode_precision_7d": 0.25,
+     "episodes_per_agent_week": 1.315
+    }
+   }
+  },
+  "habit_below_30pct": {
+   "overall": {
+    "events": 64,
+    "caught": 62,
+    "recall": 0.969,
+    "median_lead_days": 6.0,
+    "mean_lead_days": 5.26,
+    "alerts": 594,
+    "precision_window": 0.16,
+    "precision_7d": 0.264,
+    "alert_rate": 0.1614,
+    "episodes": 291,
+    "episode_precision_7d": 0.223,
+    "episodes_per_agent_week": 1.107
+   },
+   "by_tier": {
+    "garment_urban": {
+     "agents": 1,
+     "events": 11,
+     "caught": 11,
+     "recall": 1.0,
+     "median_lead_days": 7,
+     "mean_lead_days": 6.73,
+     "alerts": 62,
+     "precision_window": 0.29,
+     "precision_7d": 0.532,
+     "alert_rate": 0.2696,
+     "episodes": 22,
+     "episode_precision_7d": 0.364,
+     "episodes_per_agent_week": 1.339
+    },
+    "market_urban": {
+     "agents": 4,
+     "events": 19,
+     "caught": 18,
+     "recall": 0.947,
+     "median_lead_days": 6.0,
+     "mean_lead_days": 5.11,
+     "alerts": 144,
+     "precision_window": 0.181,
+     "precision_7d": 0.299,
+     "alert_rate": 0.1565,
+     "episodes": 74,
+     "episode_precision_7d": 0.284,
+     "episodes_per_agent_week": 1.126
+    },
+    "remittance_urban": {
+     "agents": 1,
+     "events": 5,
+     "caught": 5,
+     "recall": 1.0,
+     "median_lead_days": 6,
+     "mean_lead_days": 6.0,
+     "alerts": 42,
+     "precision_window": 0.167,
+     "precision_7d": 0.286,
+     "alert_rate": 0.1826,
+     "episodes": 21,
+     "episode_precision_7d": 0.286,
+     "episodes_per_agent_week": 1.278
+    },
+    "rural": {
+     "agents": 8,
+     "events": 23,
+     "caught": 22,
+     "recall": 0.957,
+     "median_lead_days": 5.0,
+     "mean_lead_days": 4.41,
+     "alerts": 261,
+     "precision_window": 0.126,
+     "precision_7d": 0.18,
+     "alert_rate": 0.1418,
+     "episodes": 128,
+     "episode_precision_7d": 0.148,
+     "episodes_per_agent_week": 0.974
+    },
+    "university_urban": {
+     "agents": 2,
+     "events": 6,
+     "caught": 6,
+     "recall": 1.0,
+     "median_lead_days": 6.0,
+     "mean_lead_days": 5.5,
+     "alerts": 85,
+     "precision_window": 0.129,
+     "precision_7d": 0.259,
+     "alert_rate": 0.1848,
+     "episodes": 46,
+     "episode_precision_7d": 0.239,
+     "episodes_per_agent_week": 1.4
+    }
+   },
+   "by_volume": {
+    "1_low": {
+     "agents": 6,
+     "events": 10,
+     "caught": 10,
+     "recall": 1.0,
+     "median_lead_days": 5.5,
+     "mean_lead_days": 4.6,
+     "alerts": 171,
+     "precision_window": 0.105,
+     "precision_7d": 0.146,
+     "alert_rate": 0.1239,
+     "episodes": 87,
+     "episode_precision_7d": 0.115,
+     "episodes_per_agent_week": 0.883
+    },
+    "2_mid": {
+     "agents": 5,
+     "events": 25,
+     "caught": 23,
+     "recall": 0.92,
+     "median_lead_days": 5,
+     "mean_lead_days": 4.35,
+     "alerts": 195,
+     "precision_window": 0.149,
+     "precision_7d": 0.236,
+     "alert_rate": 0.1696,
+     "episodes": 97,
+     "episode_precision_7d": 0.247,
+     "episodes_per_agent_week": 1.181
+    },
+    "3_high": {
+     "agents": 5,
+     "events": 29,
+     "caught": 29,
+     "recall": 1.0,
+     "median_lead_days": 7,
+     "mean_lead_days": 6.21,
+     "alerts": 228,
+     "precision_window": 0.211,
+     "precision_7d": 0.377,
+     "alert_rate": 0.1983,
+     "episodes": 107,
+     "episode_precision_7d": 0.29,
+     "episodes_per_agent_week": 1.303
+    }
+   }
+  },
+  "fixed_threshold": {
+   "cash_threshold": 23000.0,
+   "efloat_threshold": 19000.0,
+   "overall": {
+    "events": 64,
+    "caught": 60,
+    "recall": 0.938,
+    "median_lead_days": 6.0,
+    "mean_lead_days": 4.62,
+    "alerts": 986,
+    "precision_window": 0.089,
+    "precision_7d": 0.15,
+    "alert_rate": 0.2679,
+    "episodes": 220,
+    "episode_precision_7d": 0.209,
+    "episodes_per_agent_week": 0.837
+   },
+   "by_tier": {
+    "garment_urban": {
+     "agents": 1,
+     "events": 11,
+     "caught": 10,
+     "recall": 0.909,
+     "median_lead_days": 6.5,
+     "mean_lead_days": 5.0,
+     "alerts": 27,
+     "precision_window": 0.481,
+     "precision_7d": 0.704,
+     "alert_rate": 0.1174,
+     "episodes": 13,
+     "episode_precision_7d": 0.615,
+     "episodes_per_agent_week": 0.791
+    },
+    "market_urban": {
+     "agents": 4,
+     "events": 19,
+     "caught": 16,
+     "recall": 0.842,
+     "median_lead_days": 4.0,
+     "mean_lead_days": 3.88,
+     "alerts": 69,
+     "precision_window": 0.232,
+     "precision_7d": 0.362,
+     "alert_rate": 0.075,
+     "episodes": 42,
+     "episode_precision_7d": 0.405,
+     "episodes_per_agent_week": 0.639
+    },
+    "remittance_urban": {
+     "agents": 1,
+     "events": 5,
+     "caught": 5,
+     "recall": 1.0,
+     "median_lead_days": 2,
+     "mean_lead_days": 2.4,
+     "alerts": 17,
+     "precision_window": 0.353,
+     "precision_7d": 0.412,
+     "alert_rate": 0.0739,
+     "episodes": 9,
+     "episode_precision_7d": 0.444,
+     "episodes_per_agent_week": 0.548
+    },
+    "rural": {
+     "agents": 8,
+     "events": 23,
+     "caught": 23,
+     "recall": 1.0,
+     "median_lead_days": 7,
+     "mean_lead_days": 5.65,
+     "alerts": 816,
+     "precision_window": 0.051,
+     "precision_7d": 0.099,
+     "alert_rate": 0.4435,
+     "episodes": 125,
+     "episode_precision_7d": 0.072,
+     "episodes_per_agent_week": 0.951
+    },
+    "university_urban": {
+     "agents": 2,
+     "events": 6,
+     "caught": 6,
+     "recall": 1.0,
+     "median_lead_days": 3.0,
+     "mean_lead_days": 3.83,
+     "alerts": 57,
+     "precision_window": 0.193,
+     "precision_7d": 0.281,
+     "alert_rate": 0.1239,
+     "episodes": 31,
+     "episode_precision_7d": 0.258,
+     "episodes_per_agent_week": 0.943
+    }
+   },
+   "by_volume": {
+    "1_low": {
+     "agents": 6,
+     "events": 10,
+     "caught": 10,
+     "recall": 1.0,
+     "median_lead_days": 7.0,
+     "mean_lead_days": 6.9,
+     "alerts": 671,
+     "precision_window": 0.033,
+     "precision_7d": 0.075,
+     "alert_rate": 0.4862,
+     "episodes": 86,
+     "episode_precision_7d": 0.035,
+     "episodes_per_agent_week": 0.872
+    },
+    "2_mid": {
+     "agents": 5,
+     "events": 25,
+     "caught": 23,
+     "recall": 0.92,
+     "median_lead_days": 4,
+     "mean_lead_days": 4.57,
+     "alerts": 219,
+     "precision_window": 0.151,
+     "precision_7d": 0.237,
+     "alert_rate": 0.1904,
+     "episodes": 80,
+     "episode_precision_7d": 0.225,
+     "episodes_per_agent_week": 0.974
+    },
+    "3_high": {
+     "agents": 5,
+     "events": 29,
+     "caught": 27,
+     "recall": 0.931,
+     "median_lead_days": 2,
+     "mean_lead_days": 3.81,
+     "alerts": 96,
+     "precision_window": 0.344,
+     "precision_7d": 0.479,
+     "alert_rate": 0.0835,
+     "episodes": 54,
+     "episode_precision_7d": 0.463,
+     "episodes_per_agent_week": 0.657
+    }
+   }
+  }
+ },
+ "definitions": {
+  "recall": "stock-out days with an alert on at least one of the previous 1..7 nights",
+  "lead_time": "for a caught stock-out, the earliest warning night (days before)",
+  "precision_window": "alert-nights followed by a stock-out of that balance within the forecast's coverage window",
+  "precision_7d": "alert-nights followed by a stock-out of that balance within 7 days",
+  "alert_rate": "alerts per agent-night per balance",
+  "episode": "the first night of a run of consecutive alert-nights (what a status-change alert announces)",
+  "episode_precision_7d": "episodes followed by a stock-out of that balance within 7 days"
+ }
+}

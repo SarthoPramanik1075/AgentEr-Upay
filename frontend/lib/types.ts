@@ -276,3 +276,25 @@ export interface PolicyArms {
   threshold_sweep: (ArmTotals & { cash_threshold: number; efloat_threshold: number; by_tier: Record<string, ArmTier> })[];
   best_threshold_in_sweep: { cash_threshold: number; stockout_days: number; orders: number };
 }
+
+/** GET /admin/alert-evidence and /admin/fairness (offline, synthetic). */
+export interface AlertMetrics {
+  events: number; caught: number; recall: number | null; median_lead_days: number | null; alerts: number;
+  precision_window: number | null; precision_7d: number | null; alert_rate: number; episodes: number;
+  episode_precision_7d: number | null; episodes_per_agent_week: number;
+}
+export interface AlertTrigger { overall: AlertMetrics; by_tier: Record<string, AlertMetrics & { agents: number }>; by_volume: Record<string, AlertMetrics & { agents: number }> }
+export interface AlertEvidence {
+  period: { start: string; end: string; nights: number }; lookback_days: number;
+  triggers: Record<"system_high" | "system_high_or_watch" | "habit_below_30pct" | "fixed_threshold", AlertTrigger>;
+}
+export interface FairnessRow {
+  tier: string; agents: number; small_group: boolean; wape_co: number | null; wape_ci: number | null; wape_co_supplied: number | null;
+  coverage80_co: number | null; coverage80_ci: number | null; alert_recall: number | null; alert_precision_7d: number | null; alert_rate: number;
+  stockout_events: number; stockout_days_habit: number | null; stockout_days_hybrid: number | null; stockout_change_pct: number | null;
+}
+export interface Fairness {
+  by_tier: FairnessRow[];
+  by_volume: { tercile: string; agents: number; alert_recall: number | null; alert_precision_7d: number | null; alert_rate: number; stockout_events: number }[];
+  overall: { alert_recall: number | null; alert_precision_7d: number | null; alert_rate: number }; target_coverage80: number;
+}
