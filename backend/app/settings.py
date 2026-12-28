@@ -47,6 +47,11 @@ SIM_MAX_DATE = "2025-12-31"
 SIM_DEFAULT_DATE = "2025-09-01"
 REVEAL_MAX_DATE = "2025-12-24"   # last origin with a full 7-day outcome overlay
 
+# Public demo (app/demo.py): read-only shared state, a clock that moves itself, and a nightly reseed.
+PUBLIC_DEMO = os.getenv("UPAY_PUBLIC_DEMO", "false").strip().lower() in ("1", "true", "yes", "on")
+DEMO_TICK_MINUTES = float(os.getenv("UPAY_DEMO_TICK_MINUTES", "0"))
+DEMO_RESET_AT = os.getenv("UPAY_DEMO_RESET_AT", "").strip()
+
 PIPELINE_WAIT_S = float(os.getenv("UPAY_PIPELINE_WAIT_S", "15"))   # how long /sim/advance waits for the worker
 
 HISTORY_DAYS = 60                # days of ledger history passed to the serving path

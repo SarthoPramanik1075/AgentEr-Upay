@@ -6,6 +6,7 @@ export interface User { username: string; role: Role; agent_id: string | null; d
 export interface SimState {
   date: string; weekday: string; min_date: string; max_date: string; default_date: string; reveal_max_date: string;
   can_advance: boolean; can_reveal: boolean; synthetic_data: boolean;
+  read_only?: boolean; auto_tick_minutes?: number | null;   // public demo: visitors cannot move the shared clock
 }
 
 export interface Reconciliation {

@@ -14,6 +14,7 @@ from .migrate import upgrade_db
 from .seeding import is_seeded, seed
 from .services.context import ledger
 from .worker import worker
+from .demo import ReadOnlyDemoMiddleware, demo_clock
 
 configure_logging()
 log = logging.getLogger("upay")
@@ -36,14 +37,18 @@ async def lifespan(_: FastAPI):
     get_bundle()                            # load the model bundle once
     ledger.load()                           # immutable ledger cache (safe columns only)
     worker.start()                          # nightly pipeline runs here, not inside requests
+    demo_clock.start()                      # public demo only: self-moving clock and nightly reset (off by default)
     try:
         yield
     finally:
+        demo_clock.stop()
         worker.stop()
 
 
 app = FastAPI(title="AgentEr Upay API", version="1.0.0", lifespan=lifespan,
               description="Liquidity forecasting for upay MFS agents. SYNTHETIC DATA PROTOTYPE. Recommendations only.")
+# Starlette: the last middleware added is the outermost. Read-only guard < CORS < observability.
+app.add_middleware(ReadOnlyDemoMiddleware)            # UPAY_PUBLIC_DEMO: refuse writes (inside CORS, so browsers see the 403)
 app.add_middleware(CORSMiddleware, allow_origins=settings.CORS_ORIGINS, allow_credentials=True,
                    allow_methods=["*"], allow_headers=["*"], expose_headers=["X-Request-ID"])
 app.add_middleware(ObservabilityMiddleware)           # outermost: ids and timings include CORS and error handling

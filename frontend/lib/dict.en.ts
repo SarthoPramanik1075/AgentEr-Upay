@@ -26,6 +26,7 @@ const en = {
   "sim.clock": "Simulation clock", "sim.advance": "Advance 1 day", "sim.jump": "Jump to date", "sim.go": "Go", "sim.play": "Auto-play",
   "sim.pause": "Pause", "sim.end": "End of data", "sim.running": "Running nightly pipeline…",
   "sim.pipeline": "Nightly pipeline for {date}: {rows} ledger rows ingested, {reports} cash reports requested, {fc} forecasts recomputed, {alerts} new alerts ({ms} ms)",
+  "sim.read_only": "Public demo: the clock moves by itself every {min} min, and changes are switched off", "sim.read_only_static": "Public demo: read-only",
   "sim.replay_note": "Replay of 2025 synthetic data", "sim.range": "Valid dates: {min} to {max}", "sim.reset": "Reset to the start date ({date})",
   "sim.bad_date": "Pick a date inside the valid range",
 
