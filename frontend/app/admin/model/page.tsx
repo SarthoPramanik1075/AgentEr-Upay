@@ -9,11 +9,11 @@ import { QualityGuard } from "@/components/evidence/QualityGuard";
 import { ErrorState, NeuBadge, NeuCard, NeuTable, Skeleton, Td, Th, Tr, cx } from "@/components/neu";
 import type { DictKey } from "@/lib/dict.en";
 import { useI18n } from "@/lib/i18n";
-import type { FamilyMetrics, ModelEvidence } from "@/lib/types";
+import type { FamilyMetrics, ModelEvidence, PathModel } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 
 const FAMILY_ORDER = ["lightgbm_ours_cqr", "lightgbm_ours", "lognormal_gbm", "linear_quantile_regression", "seasonal_profile", "same_weekday_last_week", "supplied_bundle"];
-const PATH_ORDER = ["t_copula_nu6", "t_copula_nu4", "t_copula_nu10", "correlated", "ar1", "independent"];
+const PATH_ORDER: PathModel[] = ["t_copula_nu6", "t_copula_nu4", "t_copula_nu10", "correlated", "ar1", "independent"];
 
 export default function ModelEvidencePage() {
   const { t, fmt } = useI18n();
