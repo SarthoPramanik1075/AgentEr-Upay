@@ -25,7 +25,7 @@ def _delta(r, qlo, qhi, cover):
 def fit(Q_rel: dict, y_rel: dict, keep: dict, types) -> dict:
     """Q_rel[flow]: (N,5) relative quantiles; y_rel[flow]: (N,) relative observed; keep[flow]: uncensored mask;
     types: (N,) location_type. Returns {flow: {pair: {"_all": d, type: d, ...}}}."""
-    out = {}
+    out: dict = {}
     types = np.asarray(types)
     for flow in ("co", "ci"):
         out[flow] = {}

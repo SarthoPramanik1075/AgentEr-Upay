@@ -38,7 +38,7 @@ class JsonFormatter(logging.Formatter):
 def configure_logging() -> None:
     """UPAY_LOG_FORMAT=json gives one JSON line per record (for log shippers); the default is readable text."""
     root = logging.getLogger("upay")
-    if getattr(root, "_upay_configured", False):
+    if any(getattr(h, "_upay", False) for h in root.handlers):
         return
     h = logging.StreamHandler()
     if os.getenv("UPAY_LOG_FORMAT", "text").lower() == "json":
@@ -46,10 +46,10 @@ def configure_logging() -> None:
     else:
         h.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s [%(request_id)s] %(message)s"))
         h.addFilter(_RequestIdFilter())
+    h._upay = True  # type: ignore[attr-defined]
     root.addHandler(h)
     root.setLevel(os.getenv("UPAY_LOG_LEVEL", "INFO").upper())
     root.propagate = False
-    root._upay_configured = True
 
 
 class _RequestIdFilter(logging.Filter):
@@ -82,7 +82,8 @@ class Metrics:
 
     def reset(self) -> None:
         with self._lock:
-            self.requests.clear(), self.buckets.clear(), self.sums.clear(), self.counts.clear()
+            for d in (self.requests, self.buckets, self.sums, self.counts):
+                d.clear()
 
     def render(self, extra: list[str] | None = None) -> str:
         lab = lambda **kv: "{" + ",".join(f'{k}="{_esc(v)}"' for k, v in kv.items()) + "}"

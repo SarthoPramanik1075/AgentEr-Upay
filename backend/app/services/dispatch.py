@@ -4,6 +4,7 @@ from __future__ import annotations
 import math
 from collections import defaultdict
 from datetime import date
+from typing import Any
 
 from sqlalchemy import select
 
@@ -33,7 +34,7 @@ def list_orders(ctx: Ctx, status: str | None = None) -> list[dict]:
 def dispatch_plan(ctx: Ctx, d: date) -> dict:
     ctx.check_date(d)
     orders = {(o.agent_id, o.kind): o for o in ctx.db.scalars(select(Order).where(Order.plan_date == d.isoformat(), Order.status != "cancelled"))}
-    by_div: dict[str, list] = defaultdict(list)
+    by_div: dict[str, list[dict[str, Any]]] = defaultdict(list)
     nxt = None
     for aid in sorted(ledger.agents):
         p = get_forecast(ctx, aid, d)
@@ -51,7 +52,7 @@ def dispatch_plan(ctx: Ctx, d: date) -> dict:
                 status=p["status"], risk_pct=sec["risk_pct"], likely_runout_date=sec["likely_runout_date"],
                 float_insufficient=s["float_insufficient"], capital_needed=s["capital_needed"],
                 order=order_dict(o) if o else None))
-    divisions = []
+    divisions: list[dict[str, Any]] = []
     for div in sorted(by_div):
         items = sorted(by_div[div], key=lambda i: (i["order_type"] != "emergency", not i["urgent"], -i["risk_pct"], i["agent_id"]))
         open_items = [i for i in items if not (i["order"] and i["order"]["status"] == "done")]

@@ -91,10 +91,10 @@ def check_history(frame: pd.DataFrame, d, cap_cash: float, cap_efloat: float) ->
 
 def drift_issue(y: list[float], lo: list[float], hi: list[float]) -> dict | None:
     """Coverage of the model's P10-P90 band over recent uncensored days (both flows pooled)."""
-    y, lo, hi = (np.asarray(a, float) for a in (y, lo, hi))
-    if len(y) < DRIFT_N:
+    ya, la, ha = (np.asarray(a, float) for a in (y, lo, hi))
+    if len(ya) < DRIFT_N:
         return None
-    cov = float(((y >= lo) & (y <= hi)).mean())
+    cov = float(((ya >= la) & (ya <= ha)).mean())
     if cov >= DRIFT_MIN:
         return None
     return dict(code="drift", severity="degraded", flow=None, dates=[], coverage=round(cov, 3), n=int(len(y)), target=0.8)

@@ -52,6 +52,13 @@ class Ledger:
         hit = g[g["date"] == pd.Timestamp(d)]
         return None if hit.empty else hit.iloc[0]
 
+    def require_row(self, agent_id: str, d: date) -> pd.Series:
+        """The ledger row for (agent, date), or a 404. A real feed can miss a day for one agent; the CSV never does."""
+        r = self.row(agent_id, d)
+        if r is None:
+            raise ApiError(404, "no_ledger_data", f"No ledger data for {agent_id} on {d.isoformat()}")
+        return r
+
     def history(self, agent_id: str, d: date, n: int = settings.HISTORY_DAYS) -> pd.DataFrame:
         g = self.frames[agent_id]
         return g[g["date"] <= pd.Timestamp(d)].tail(n)[["date", "observed_cashout", "observed_cashin"]].copy()

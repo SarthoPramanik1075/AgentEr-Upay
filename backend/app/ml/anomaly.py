@@ -63,7 +63,7 @@ def detect_flow(y, q, censored, window: int = WINDOW) -> dict | None:
     z_up = np.where(cen, np.maximum(z, 0.0), z)          # a censored day can only confirm "higher than forecast"
     z_dn = np.where(cen, 0.0, z)
     ratio = y / np.maximum(np.array([q[i][2] for i in range(n)]), 1.0)
-    out = None
+    out: dict | None = None
     for direction, zz, sign in (("up", z_up, 1), ("down", z_dn, -1)):
         c = cusum(zz[-window:])
         run = c["run_up" if direction == "up" else "run_down"]
@@ -75,7 +75,7 @@ def detect_flow(y, q, censored, window: int = WINDOW) -> dict | None:
         raw = float(np.median(ratio[-k:]))
         mult = float(np.clip(1.0 + SHRINK * (raw - 1.0), *MULT_BOUNDS))
         stat = c["up" if direction == "up" else "down"]
-        cand = dict(kind="shift" if shift else "jump", direction=direction, days=int(k), z_last=round(float(zz[-1]), 2),
+        cand: dict = dict(kind="shift" if shift else "jump", direction=direction, days=int(k), z_last=round(float(zz[-1]), 2),
                     cusum=round(float(stat), 2), raw_ratio=round(raw, 3), multiplier=round(mult, 2))
         if out is None or cand["cusum"] > out["cusum"]:
             out = cand

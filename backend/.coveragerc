@@ -1,0 +1,11 @@
+# pytest --cov=app   (CI fails below the floor; measured at 94% when the gate was added)
+[run]
+source = app
+omit =
+    app/ml/liquidity_forecaster.py
+    app/migrations/*
+
+[report]
+fail_under = 90
+skip_covered = True
+show_missing = True

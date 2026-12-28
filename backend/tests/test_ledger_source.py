@@ -104,3 +104,12 @@ def test_get_source(tmp_path):
     assert isinstance(get_source(f"jsonl:{tmp_path}"), JsonlFeedSource)
     with pytest.raises(ValueError):
         get_source("kafka://x")
+
+
+def test_missing_ledger_day_is_a_clear_404(client, agent_a01, monkeypatch):
+    """A real feed can skip a day for one agent; the API says so instead of failing with a 500."""
+    from app.services.context import ledger
+    g = ledger.frames["A01"]
+    monkeypatch.setitem(ledger.frames, "A01", g[g["date"] != pd.Timestamp("2025-09-01")].reset_index(drop=True))
+    r = client.get("/agents/A01", headers=agent_a01)
+    assert r.status_code == 404 and r.json()["error"]["code"] == "no_ledger_data"

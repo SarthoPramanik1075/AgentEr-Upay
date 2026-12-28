@@ -33,7 +33,9 @@ def drift(model: str, agent_id: str, d: date) -> dict | None:
         for q, yv, so in ((qco[0], r1["y_co"], flags.at[t, "cash_stockout"]), (qci[0], r1["y_ci"], flags.at[t, "efloat_stockout"])):
             if so or not np.isfinite(yv):
                 continue
-            y.append(float(yv)), lo.append(float(q[0])), hi.append(float(q[4]))
+            y.append(float(yv))
+            lo.append(float(q[0]))
+            hi.append(float(q[4]))
     return qm.drift_issue(y, lo, hi)
 
 

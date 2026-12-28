@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+from typing import Any
 from datetime import date, timedelta
 
 import numpy as np
@@ -16,7 +17,7 @@ from . import allocation_rules, economics, routing
 
 _OPT = economics.optimum_params(economics.DEFAULT_ECONOMICS) or {}      # cost-optimal per-tier settings under the default assumptions
 
-DEFAULT_RULES = dict(
+DEFAULT_RULES: dict[str, Any] = dict(
     buffer_frac=0.10,            # "effectively out" = below 10% of capacity (risk_config.buffer_frac)
     coverage_prob=0.95,          # recommended level protects the window with this probability
     min_order_frac=0.10,         # ignore top-ups smaller than this share of capacity
