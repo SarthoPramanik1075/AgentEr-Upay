@@ -1,5 +1,7 @@
 # AgentEr Upay
 
+[![CI](https://github.com/SarthoPramanik1075/AgentEr-Upay/actions/workflows/ci.yml/badge.svg)](https://github.com/SarthoPramanik1075/AgentEr-Upay/actions/workflows/ci.yml)
+
 **Know before you run out.** 7-day cash and e-float liquidity forecasting for upay mobile-financial-service agents.
 
 Built for the **AI DEV FEST 2026 AI Hackathon** (DIU CPC × upay), Daffodil International University.
@@ -122,7 +124,7 @@ Guardrails:
 | ML / data | LightGBM 4.7.0, pandas 3.0.2, numpy 2.4.4, scipy, scikit-learn (linear quantile baseline); pinned to the versions recorded in the bundle |
 | Frontend | Next.js 16 (App Router), React, Tailwind CSS v4, Recharts, Framer Motion, lucide-react |
 | i18n | Typed English and Bangla dictionaries; `Intl` for digits and dates |
-| Testing | pytest, ESLint, TypeScript type-check via `next build` |
+| Testing | pytest (+ coverage), mypy, ruff, Vitest, Playwright, axe-core, ESLint, TypeScript; GitHub Actions CI |
 | Packaging | Docker, docker-compose, Makefile, PowerShell scripts |
 | External services | None. No third-party APIs, no LLM, no network calls at runtime |
 
@@ -282,10 +284,19 @@ scripts\test.ps1               # Windows
 
 ```bash
 make test                      # macOS / Linux  (cd backend && python -m pytest -q)
-cd frontend && npm run lint && npm run build     # lint + TypeScript type-check + production build
+cd backend && .venv/bin/python -m pytest -q --cov=app   # with coverage (fails under 90%)
+cd backend && .venv/bin/mypy app                        # type check (must be clean)
+cd frontend && npm run lint && npm run typecheck && npm test && npm run build
+cd frontend && npm run test:e2e                         # Playwright flows + WCAG checks (starts its own API and web app)
 ```
 
-The backend suite has **156 tests** (about 2 min) and uses an isolated temporary database:
+**Quality gates (CI).** `.github/workflows/ci.yml` runs on every push and pull request: ruff, a check that the supplied forecaster is unchanged, mypy, the backend suite with coverage (94% today, the build fails under 90%), the same suite on Postgres 17, frontend lint, type check, Vitest and production build, the Playwright flows with accessibility checks, and both Docker images. To make green CI required before merging, turn on branch protection for `main` in the GitHub repository settings (Settings → Branches → require status checks).
+
+**Frontend tests.** Vitest covers `lib/`: amount parsing (Bengali digits), the display date shift, dictionary parity (same keys and the same `{placeholders}` in English and Bangla), Bangla feature labels, and the API client (the server-sent-events reader, token refresh, one shared refresh for concurrent requests). Playwright runs a real API on a fresh database against a production build: an agent submits a cash count and stays signed in after a reload, an agent cannot open the admin area, an admin approves the optimised allocation, and an advanced clock reaches an open agent screen without a reload. axe checks 13 screens against WCAG 2.0/2.1 A and AA in English with the light theme and in Bangla with the dark theme; only the "upay" logotype is excluded (WCAG 1.4.3 exempts logos).
+
+**API contract.** `tests/test_contract.py` checks 32 endpoint responses against the TypeScript types the web app declares for them (see section 13).
+
+The backend suite has **240 tests** (about 4 min) and uses an isolated temporary database:
 - **Auth and role isolation**: all 16 agents log in with their Agent ID and can read only their own data; agent to admin endpoints returns 403; no token returns 401.
 - **No leakage**: no ground-truth or generator column appears in any response outside the admin reveal.
 - **Train/serve consistency**: the serving path produces the same features and quantiles as the supplied code, and `run_forecast` equals the supplied `forecast_agent`; the serving module is byte-identical to the supplied file.
@@ -317,7 +328,7 @@ The login page lists all 16 agents (A01 to A16) as one-click buttons; each lands
 
 JSON, JWT bearer, one error envelope `{"error":{"code","message","details"}}`. Agents can read only their own data (enforced in the API). Interactive docs at `/docs`.
 
-**Database and migrations.** SQLite by default, Postgres supported: the full test suite (204 tests) passes on both (`make test-pg PG_URL=...`), and `docker-compose.postgres.yml` swaps Postgres in for Docker. The schema is managed by Alembic (`backend/app/migrations`); the API upgrades the database at startup, seeding builds its tables from the same migrations, and a database created before migrations is checked against the baseline and stamped. A test fails if a model changes without a migration. To change the schema: edit `app/models.py`, then `cd backend && .venv/bin/alembic revision --autogenerate -m "..."` and review the file.
+**Database and migrations.** SQLite by default, Postgres supported: the full test suite (240 tests) passes on both (`make test-pg PG_URL=...`), and `docker-compose.postgres.yml` swaps Postgres in for Docker. The schema is managed by Alembic (`backend/app/migrations`); the API upgrades the database at startup, seeding builds its tables from the same migrations, and a database created before migrations is checked against the baseline and stamped. A test fails if a model changes without a migration. To change the schema: edit `app/models.py`, then `cd backend && .venv/bin/alembic revision --autogenerate -m "..."` and review the file.
 
 **Background pipeline.** The nightly pipeline (ingest, adaptations, event detection, 16 forecasts, alerts; about 0.9 s warm) runs in a worker thread inside the API, not in the request. Every run is a row in `pipeline_runs` (`GET /sim/jobs`, `GET /sim/jobs/{id}`, admin only) with status, attempts, result and error; a failure is retried with backoff up to three times, and runs interrupted by a restart are picked up again at startup. `/sim/advance` waits up to `UPAY_PIPELINE_WAIT_S` for the result so the demo feels instant; a slower run returns the job, and the web app follows it until it finishes. No broker is needed for one API process; claiming uses `FOR UPDATE SKIP LOCKED` on Postgres so several processes would still take each job once.
 
