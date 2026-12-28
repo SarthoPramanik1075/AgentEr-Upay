@@ -18,6 +18,11 @@ log = logging.getLogger("upay")
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    problems = settings.check_secrets()
+    if problems and not settings.DEMO_MODE:
+        raise RuntimeError("Refusing to start outside demo mode: " + "; ".join(problems))
+    for p in problems:
+        log.warning("DEMO MODE: %s (fine for a local demo, never for real data)", p)
     res = seed(force=False)                 # no-op when the database already exists
     if res.get("seeded"):
         log.info("Seeded database: %s", res)
@@ -29,7 +34,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="AgentEr Upay API", version="1.0.0", lifespan=lifespan,
               description="Liquidity forecasting for upay MFS agents. SYNTHETIC DATA PROTOTYPE. Recommendations only.")
-app.add_middleware(CORSMiddleware, allow_origins=settings.CORS_ORIGINS, allow_credentials=False,
+app.add_middleware(CORSMiddleware, allow_origins=settings.CORS_ORIGINS, allow_credentials=True,
                    allow_methods=["*"], allow_headers=["*"])
 install_handlers(app)
 app.include_router(core.router)

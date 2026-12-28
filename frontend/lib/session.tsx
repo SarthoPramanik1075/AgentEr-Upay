@@ -1,6 +1,6 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { api, ApiError, tokenStore } from "./api";
+import { api, ApiError, refreshSession, tokenStore } from "./api";
 import type { PipelineStep, SimState, User } from "./types";
 
 /* ---------------------------------- auth ---------------------------------- */
@@ -38,7 +38,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     (async () => {
-      if (tokenStore.get()) {
+      if (await refreshSession()) {
         try { setUser(await api<User>("/me")); } catch { tokenStore.clear(); }
       }
       setReady(true);
@@ -59,7 +59,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setUser(r.user);
     return r.user;
   }, []);
-  const logout = useCallback(() => { tokenStore.clear(); setUser(null); setPlaying(false); setLastPipeline(null); }, []);
+  const logout = useCallback(() => {
+    api("/auth/logout", { method: "POST" }).catch(() => { /* offline: the cookie expires on its own */ });
+    tokenStore.clear(); setUser(null); setPlaying(false); setLastPipeline(null);
+  }, []);
 
   const run = useCallback(async (path: string, body?: unknown) => {
     setBusy(true);

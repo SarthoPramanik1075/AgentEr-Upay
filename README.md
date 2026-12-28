@@ -209,14 +209,18 @@ All are optional for local use. **No secret values are committed**; copy `.env.e
 
 | Variable | Used by | Purpose | Default |
 |---|---|---|---|
-| `UPAY_JWT_SECRET` | API | Signing key for login tokens. **Set a long random value for anything but a local demo.** | dev-only placeholder |
+| `UPAY_DEMO_MODE` | API | `true`: demo logins work and the built-in JWT secret is tolerated with a warning. `false`: the API refuses to start with a default or short secret, and demo passwords are refused at login | `true` |
+| `UPAY_JWT_SECRET` | API | Signing key for access tokens, at least 32 characters. **Required when `UPAY_DEMO_MODE=false`.** | dev-only placeholder |
+| `UPAY_ADMIN_PASSWORD` | API (seeding) | Admin password written when the database is first seeded; needed outside demo mode | `admin123` |
+| `UPAY_ACCESS_TTL_MINUTES` / `UPAY_REFRESH_TTL_DAYS` | API | Lifetime of the bearer access token and of the refresh cookie | `15` / `7` |
+| `UPAY_COOKIE_SECURE` | API | Mark the refresh cookie `Secure` (set `true` behind HTTPS) | `false` |
 | `UPAY_DB_URL` | API | SQLAlchemy database URL | `sqlite:///backend/var/upay.db` |
 | `UPAY_VAR_DIR` | API | Folder for the SQLite file | `backend/var` |
 | `UPAY_FILES_DIR` | API | Folder holding the dataset and model bundle | `files/` |
 | `UPAY_BUNDLE` | API | Path to the model bundle | `files/liquidity_model_bundle.pkl` |
 | `UPAY_DATA_CSV` | API | Path to the dataset CSV | `files/agent_liquidity_dataset_v2.csv` |
 | `UPAY_CORS` | API | Comma-separated allowed browser origins | `http://localhost:3000,http://127.0.0.1:3000` |
-| `NEXT_PUBLIC_API_URL` | Web (build time) | URL of the API as seen from the browser | `http://127.0.0.1:8000` |
+| `NEXT_PUBLIC_API_URL` | Web (build time) | URL of the API as seen from the browser. Use the same host name as the web app (`localhost` with `localhost`) so the refresh cookie is sent and a page reload keeps you signed in | `http://localhost:8000` |
 
 ## 9. Run and build commands
 
@@ -303,6 +307,8 @@ The login page lists all 16 agents (A01 to A16) as one-click buttons; each lands
 ## 13. API reference
 
 JSON, JWT bearer, one error envelope `{"error":{"code","message","details"}}`. Agents can read only their own data (enforced in the API). Interactive docs at `/docs`.
+
+**Sessions.** `POST /auth/login` returns a 15-minute access token (kept in memory by the web app, never in localStorage) and sets an httpOnly, `SameSite=Lax` refresh cookie scoped to `/auth`. `POST /auth/refresh` swaps the cookie for a new access token and rotates the cookie; presenting an already-used cookie revokes all of that user's sessions. `POST /auth/logout` revokes the cookie. Five failed sign-ins for one username from one client within five minutes return `429` with `retry_after` (in-memory counter, one API process).
 
 | Endpoint | Purpose |
 |---|---|
@@ -476,7 +482,7 @@ No questions were asked during the build, so these are recorded here.
 6. Manual events apply to forecast target dates in their range regardless of when created; multiple events multiply.
 7. "Model-estimated unserved demand" is the expected shortfall inside the coverage window from the same Monte Carlo paths, never ground truth.
 8. The calendar config covers 2025 only; forecasts in the last week of December look into early January 2026 without holiday information.
-9. Authentication is a demo: bcrypt-hashed mock users and an HS256 JWT with a development secret.
+9. Authentication uses bcrypt-hashed mock users, short HS256 access tokens and rotating refresh cookies. In demo mode (the default) the published demo passwords and a development secret are accepted; with `UPAY_DEMO_MODE=false` both are refused.
 
 ## 18. Limitations
 

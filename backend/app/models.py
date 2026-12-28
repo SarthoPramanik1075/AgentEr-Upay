@@ -185,3 +185,16 @@ class DetectedEvent(Base):
     decided_by = Column(String(32), nullable=True)
     decided_at = Column(String(32), nullable=True)
     created_at = Column(String(32), nullable=False)
+
+
+class RefreshToken(Base):
+    """One long-lived login session. Only the SHA-256 of the cookie value is stored; each refresh rotates it, and
+    presenting a token that was already rotated revokes every session of that user (a stolen cookie gets one use)."""
+    __tablename__ = "refresh_tokens"
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    token_hash = Column(String(64), nullable=False, unique=True)
+    username = Column(String(32), nullable=False)
+    expires_at = Column(String(32), nullable=False)
+    revoked_at = Column(String(32), nullable=True)
+    created_at = Column(String(32), nullable=False)
+    __table_args__ = (Index("ix_refresh_user", "username"),)

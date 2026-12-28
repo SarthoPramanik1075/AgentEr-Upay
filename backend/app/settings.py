@@ -13,9 +13,29 @@ BUNDLE_PATH = Path(os.getenv("UPAY_BUNDLE", FILES_DIR / "liquidity_model_bundle.
 DATA_CSV = Path(os.getenv("UPAY_DATA_CSV", FILES_DIR / "agent_liquidity_dataset_v2.csv"))
 DB_URL = os.getenv("UPAY_DB_URL", f"sqlite:///{(VAR_DIR / 'upay.db').as_posix()}")
 
-JWT_SECRET = os.getenv("UPAY_JWT_SECRET", "dev-only-secret-change-me-0123456789abcdef")
+# Demo mode: seeded demo logins work and the built-in JWT secret is tolerated (with a warning). Turn it off for any
+# deployment that holds real data: startup then refuses a missing, default or short secret.
+DEMO_MODE = os.getenv("UPAY_DEMO_MODE", "true").strip().lower() in ("1", "true", "yes", "on")
+DEFAULT_JWT_SECRET = "dev-only-secret-change-me-0123456789abcdef"
+JWT_SECRET = os.getenv("UPAY_JWT_SECRET", DEFAULT_JWT_SECRET)
 JWT_ALG = "HS256"
-JWT_TTL_HOURS = 12
+ACCESS_TTL_MINUTES = int(os.getenv("UPAY_ACCESS_TTL_MINUTES", "15"))
+REFRESH_TTL_DAYS = int(os.getenv("UPAY_REFRESH_TTL_DAYS", "7"))
+REFRESH_COOKIE = "upay_refresh"
+COOKIE_SECURE = os.getenv("UPAY_COOKIE_SECURE", "false").strip().lower() in ("1", "true", "yes", "on")
+LOGIN_MAX_FAILURES = 5           # failed logins per (client, username) inside the window before 429
+LOGIN_WINDOW_SECONDS = 300
+
+
+def check_secrets() -> list[str]:
+    """Problems with the auth configuration. Outside demo mode any problem stops startup."""
+    problems = []
+    if JWT_SECRET == DEFAULT_JWT_SECRET:
+        problems.append("UPAY_JWT_SECRET is the built-in default")
+    elif len(JWT_SECRET) < 32:
+        problems.append("UPAY_JWT_SECRET is shorter than 32 characters")
+    return problems
+
 
 CORS_ORIGINS = [o for o in os.getenv("UPAY_CORS", "http://localhost:3000,http://127.0.0.1:3000").split(",") if o]
 

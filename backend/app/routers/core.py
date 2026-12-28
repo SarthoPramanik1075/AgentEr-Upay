@@ -5,16 +5,19 @@ import json
 from datetime import date as Date
 from pathlib import Path
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..auth import create_token, current_user, require_admin, user_public, verify_password
+from .. import settings
+from ..auth import (create_token, current_user, issue_refresh, login_limiter, require_admin, revoke_refresh,
+                    rotate_refresh, user_public, verify_password)
 from ..db import get_db
 from ..errors import ApiError
 from ..ml.model_store import bundle_info, challenger_available, effective_model
 from ..models import User
+from ..seeding import demo_password
 from ..services import forecasts, sim
 from ..services.context import Ctx, audit
 
@@ -31,17 +34,54 @@ class JumpIn(BaseModel):
     date: Date
 
 
+def _set_refresh(resp: Response, raw: str) -> None:
+    resp.set_cookie(settings.REFRESH_COOKIE, raw, max_age=settings.REFRESH_TTL_DAYS * 86400, httponly=True,
+                    secure=settings.COOKIE_SECURE, samesite="lax", path="/auth")
+
+
+def _session(resp: Response, db: Session, user: User) -> dict:
+    _set_refresh(resp, issue_refresh(db, user.username))
+    db.commit()
+    return {"access_token": create_token(user), "token_type": "bearer", "expires_in": settings.ACCESS_TTL_MINUTES * 60,
+            "user": user_public(user)}
+
+
 @router.post("/auth/login", tags=["auth"])
-def login(body: LoginIn, db: Session = Depends(get_db)):
+def login(body: LoginIn, request: Request, response: Response, db: Session = Depends(get_db)):
     uname = body.username.strip().lower()
     if uname.startswith("agent"):                    # "Agent A01", "agent a01", "A01" and "a01" all identify the same agent
         uname = uname[5:].strip()
+    key = (request.client.host if request.client else "?", uname)
+    wait = login_limiter.retry_after(key)
+    if wait:
+        raise ApiError(429, "too_many_attempts", "Too many failed sign-ins; try again later", {"retry_after": wait})
     user = db.scalar(select(User).where(User.username == uname))
     if user is None or not verify_password(body.password, user.password_hash):
+        login_limiter.fail(key)
         audit(db, body.username[:32], "login_failed", "user", None, {})
         db.commit()
         raise ApiError(401, "invalid_credentials", "Wrong username or password")
-    return {"access_token": create_token(user), "token_type": "bearer", "user": user_public(user)}
+    if not settings.DEMO_MODE and body.password == demo_password(user.username):
+        audit(db, user.username, "login_refused_demo", "user", None, {})
+        db.commit()
+        raise ApiError(403, "demo_login_disabled", "Demo passwords are disabled on this server")
+    login_limiter.reset(key)
+    return _session(response, db, user)
+
+
+@router.post("/auth/refresh", tags=["auth"])
+def refresh(request: Request, response: Response, db: Session = Depends(get_db)):
+    user, raw = rotate_refresh(db, request.cookies.get(settings.REFRESH_COOKIE))
+    _set_refresh(response, raw)
+    return {"access_token": create_token(user), "token_type": "bearer", "expires_in": settings.ACCESS_TTL_MINUTES * 60,
+            "user": user_public(user)}
+
+
+@router.post("/auth/logout", tags=["auth"])
+def logout(request: Request, response: Response, db: Session = Depends(get_db)):
+    revoke_refresh(db, request.cookies.get(settings.REFRESH_COOKIE))
+    response.delete_cookie(settings.REFRESH_COOKIE, path="/auth")
+    return {"ok": True}
 
 
 @router.get("/me", tags=["auth"])

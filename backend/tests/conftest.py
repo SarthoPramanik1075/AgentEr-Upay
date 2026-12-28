@@ -15,6 +15,7 @@ warnings.filterwarnings("ignore")
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
+from app.auth import login_limiter  # noqa: E402
 from app.main import app  # noqa: E402
 from app.seeding import seed  # noqa: E402
 from app.services.context import ledger  # noqa: E402
@@ -30,6 +31,7 @@ def client():
     with TestClient(app) as c:
         seed(force=True)
         ledger.load()
+        login_limiter.reset()
         yield c
 
 

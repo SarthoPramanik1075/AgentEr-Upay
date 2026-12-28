@@ -9,6 +9,7 @@ Column policy:
 from __future__ import annotations
 
 import json
+import os
 from datetime import datetime, timezone
 
 import pandas as pd
@@ -30,6 +31,16 @@ DEMO_PASSWORDS = {"admin": "admin123"}   # agents: password = "agent" + lowercas
 
 def agent_password(agent_id: str) -> str:
     return f"agent{agent_id.lower()}"
+
+
+def demo_password(username: str) -> str:
+    """The published demo password for a seeded user (refused at login when demo mode is off)."""
+    return DEMO_PASSWORDS.get(username) or agent_password(username)
+
+
+def admin_password() -> str:
+    """UPAY_ADMIN_PASSWORD when set (needed outside demo mode), otherwise the demo password."""
+    return os.getenv("UPAY_ADMIN_PASSWORD") or DEMO_PASSWORDS["admin"]
 
 
 def is_seeded() -> bool:
@@ -67,7 +78,7 @@ def seed(force: bool = False, csv_path=None) -> dict:
         db.add(ConfigRow(key="sim_date", value=json.dumps(settings.SIM_DEFAULT_DATE)))
         for k, v in DEFAULT_RULES.items():
             db.add(ConfigRow(key=k, value=json.dumps(v)))
-        db.add(User(username="admin", password_hash=hash_password(DEMO_PASSWORDS["admin"]), role="admin",
+        db.add(User(username="admin", password_hash=hash_password(admin_password()), role="admin",
                     agent_id=None, display_name="Distribution Office"))
         for aid in sorted(agents["agent_id"]):
             db.add(User(username=aid.lower(), password_hash=hash_password(agent_password(aid)), role="agent",
