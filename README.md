@@ -209,14 +209,27 @@ All are optional for local use. **No secret values are committed**; copy `.env.e
 
 | Variable | Used by | Purpose | Default |
 |---|---|---|---|
-| `UPAY_JWT_SECRET` | API | Signing key for login tokens. **Set a long random value for anything but a local demo.** | dev-only placeholder |
-| `UPAY_DB_URL` | API | SQLAlchemy database URL | `sqlite:///backend/var/upay.db` |
+| `UPAY_DEMO_MODE` | API | `true`: demo logins work and the built-in JWT secret is tolerated with a warning. `false`: the API refuses to start with a default or short secret, and demo passwords are refused at login | `true` |
+| `UPAY_JWT_SECRET` | API | Signing key for access tokens, at least 32 characters. **Required when `UPAY_DEMO_MODE=false`.** | dev-only placeholder |
+| `UPAY_ADMIN_PASSWORD` | API (seeding) | Admin password written when the database is first seeded; needed outside demo mode | `admin123` |
+| `UPAY_ACCESS_TTL_MINUTES` / `UPAY_REFRESH_TTL_DAYS` | API | Lifetime of the bearer access token and of the refresh cookie | `15` / `7` |
+| `UPAY_COOKIE_SECURE` | API | Mark the refresh cookie `Secure` (set `true` behind HTTPS) | `false` |
+| `UPAY_LOG_FORMAT` / `UPAY_LOG_LEVEL` | API | `json` writes one JSON object per log line (with `request_id`, route, status, duration); `text` is readable locally | `text` / `INFO` |
+| `UPAY_DB_URL` | API | SQLAlchemy database URL: SQLite, or Postgres as `postgresql+psycopg://user:password@host:5432/db` | `sqlite:///backend/var/upay.db` |
+| `UPAY_AUTO_SEED` | API | Seed an empty database at startup. Outside demo mode seeding is the one-off `python scripts/seed.py` | same as `UPAY_DEMO_MODE` |
+| `UPAY_PIPELINE_WAIT_S` | API | How long `/sim/advance` and `/sim/jump` wait for the background pipeline before returning the job to follow | `15` |
+| `UPAY_NIGHTLY_AT` | API | `HH:MM` (server time): ingest new ledger days from the source, then queue the pipeline, every night | unset |
+| `UPAY_PUBLIC_DEMO` | API | Shared read-only state for a public demo: every write except sign-in is refused with `403 read_only_demo`, and the web app hides the clock controls | `false` |
+| `UPAY_DEMO_TICK_MINUTES` | API | Public demo: move the clock one simulated day every N minutes (wraps to the start date at the end of the data) | `0` (off) |
+| `UPAY_DEMO_RESET_AT` | API | Public demo: `HH:MM` nightly reseed, which clears anything a presenter changed | unset |
+| `UPAY_TEST_DB_URL` | Tests | Run the whole test suite on another database (`make test-pg`) | unset (temporary SQLite) |
 | `UPAY_VAR_DIR` | API | Folder for the SQLite file | `backend/var` |
 | `UPAY_FILES_DIR` | API | Folder holding the dataset and model bundle | `files/` |
 | `UPAY_BUNDLE` | API | Path to the model bundle | `files/liquidity_model_bundle.pkl` |
 | `UPAY_DATA_CSV` | API | Path to the dataset CSV | `files/agent_liquidity_dataset_v2.csv` |
+| `UPAY_LEDGER_SOURCE` | API (seeding, ingest) | `csv` (the synthetic replay) or `jsonl:<directory>` (daily drop files, the shape of a real ledger export) | `csv` |
 | `UPAY_CORS` | API | Comma-separated allowed browser origins | `http://localhost:3000,http://127.0.0.1:3000` |
-| `NEXT_PUBLIC_API_URL` | Web (build time) | URL of the API as seen from the browser | `http://127.0.0.1:8000` |
+| `NEXT_PUBLIC_API_URL` | Web (build time) | URL of the API as seen from the browser. Use the same host name as the web app (`localhost` with `localhost`) so the refresh cookie is sent and a page reload keeps you signed in | `http://localhost:8000` |
 
 ## 9. Run and build commands
 
@@ -303,6 +316,20 @@ The login page lists all 16 agents (A01 to A16) as one-click buttons; each lands
 ## 13. API reference
 
 JSON, JWT bearer, one error envelope `{"error":{"code","message","details"}}`. Agents can read only their own data (enforced in the API). Interactive docs at `/docs`.
+
+**Database and migrations.** SQLite by default, Postgres supported: the full test suite (204 tests) passes on both (`make test-pg PG_URL=...`), and `docker-compose.postgres.yml` swaps Postgres in for Docker. The schema is managed by Alembic (`backend/app/migrations`); the API upgrades the database at startup, seeding builds its tables from the same migrations, and a database created before migrations is checked against the baseline and stamped. A test fails if a model changes without a migration. To change the schema: edit `app/models.py`, then `cd backend && .venv/bin/alembic revision --autogenerate -m "..."` and review the file.
+
+**Background pipeline.** The nightly pipeline (ingest, adaptations, event detection, 16 forecasts, alerts; about 0.9 s warm) runs in a worker thread inside the API, not in the request. Every run is a row in `pipeline_runs` (`GET /sim/jobs`, `GET /sim/jobs/{id}`, admin only) with status, attempts, result and error; a failure is retried with backoff up to three times, and runs interrupted by a restart are picked up again at startup. `/sim/advance` waits up to `UPAY_PIPELINE_WAIT_S` for the result so the demo feels instant; a slower run returns the job, and the web app follows it until it finishes. No broker is needed for one API process; claiming uses `FOR UPDATE SKIP LOCKED` on Postgres so several processes would still take each job once.
+
+**Live updates.** `GET /sim/stream` is a server-sent-events stream that replaced the web app's 4-second `/sim/state` poll: a `sim` event on connect and on every clock move, a `pipeline` event when a nightly run finishes (agents get only id, date and status), heartbeats every 15 s, and an `expired` event when the access token runs out. The web app reads it with `fetch` (EventSource cannot send a bearer token), reconnects with backoff, and polls only while the stream is down. Screens now refresh when tonight's forecasts and alerts are ready, not merely when the date changes. The bus is per process; the stream also re-reads the clock from the database every 5 s so moves made through another process still arrive.
+
+**Public demo.** Visitors share one clock, so a public deployment runs with `UPAY_PUBLIC_DEMO=true`: nobody can move the clock or change rules for anyone else, the clock moves by itself (`UPAY_DEMO_TICK_MINUTES`), and the database is reseeded nightly (`UPAY_DEMO_RESET_AT`). A per-visitor clock was considered and not built: it would mean partitioning every date-keyed table (alerts, orders, reports, events) by session.
+
+**Ledger sources.** All ledger data enters through `app/ledger_source.py`. `CsvReplaySource` reads the synthetic dataset (with ground truth and replayed reports); `JsonlFeedSource` reads `agents.json` plus one `YYYY-MM-DD.jsonl` file per day, one record per agent, with an optional `reported_cash`. Both pass the same validation (required columns, YYYY-MM-DD dates, numeric values, no negative flows or balances, 0/1 stock-out flags, unique agent-day keys, known agents), and `ingest()` appends only days after the last one in the database, never rewriting past rows. `write_jsonl_feed()` exports any batch in the feed layout, so a partner can see the expected format. A real feed has no ground truth, so the Demo-reveal overlay stays empty for it.
+
+**Operations.** `GET /health` (liveness, model and cache info), `GET /ready` (503 until the database answers and the model and ledger are loaded), `GET /metrics` (Prometheus text: requests and latency per route template, forecast cache hits and size, requests in flight). Every response carries `X-Request-ID` (a safe incoming value is kept), and the same id appears in every log line for that request.
+
+**Sessions.** `POST /auth/login` returns a 15-minute access token (kept in memory by the web app, never in localStorage) and sets an httpOnly, `SameSite=Lax` refresh cookie scoped to `/auth`. `POST /auth/refresh` swaps the cookie for a new access token and rotates the cookie; presenting an already-used cookie revokes all of that user's sessions. `POST /auth/logout` revokes the cookie. Five failed sign-ins for one username from one client within five minutes return `429` with `retry_after` (in-memory counter, one API process).
 
 | Endpoint | Purpose |
 |---|---|
@@ -476,7 +503,7 @@ No questions were asked during the build, so these are recorded here.
 6. Manual events apply to forecast target dates in their range regardless of when created; multiple events multiply.
 7. "Model-estimated unserved demand" is the expected shortfall inside the coverage window from the same Monte Carlo paths, never ground truth.
 8. The calendar config covers 2025 only; forecasts in the last week of December look into early January 2026 without holiday information.
-9. Authentication is a demo: bcrypt-hashed mock users and an HS256 JWT with a development secret.
+9. Authentication uses bcrypt-hashed mock users, short HS256 access tokens and rotating refresh cookies. In demo mode (the default) the published demo passwords and a development secret are accepted; with `UPAY_DEMO_MODE=false` both are refused.
 
 ## 18. Limitations
 

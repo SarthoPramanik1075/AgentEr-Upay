@@ -35,6 +35,11 @@ export function SimControls() {
           <div className="text-[10px] text-muted">{t("sim.replay_note")}</div>
         </div>
       </div>
+      {sim.read_only ? (
+        <p className="max-w-xs text-xs text-muted" role="note">
+          {sim.auto_tick_minutes ? t("sim.read_only", { min: sim.auto_tick_minutes }) : t("sim.read_only_static")}
+        </p>
+      ) : (<>
       <NeuButton variant="primary" onClick={() => run(advance)} disabled={busy || !sim.can_advance} loading={busy} icon={<FastForward size={18} aria-hidden />}>
         {sim.can_advance ? t("sim.advance") : t("sim.end")}
       </NeuButton>
@@ -46,6 +51,7 @@ export function SimControls() {
         <NeuButton onClick={doJump} disabled={busy}>{t("sim.go")}</NeuButton>
       </div>
       <NeuButton onClick={() => run(() => jump(sim.default_date))} disabled={busy} aria-label={t("sim.reset", { date: fmt.date(sim.default_date) })} title={t("sim.reset", { date: fmt.date(sim.default_date) })} className="!px-0"><RotateCcw size={18} aria-hidden /></NeuButton>
+      </>)}
       {lastPipeline && (
         <p className="w-full text-xs text-muted" role="status">
           {t("sim.pipeline", { date: fmt.dateTiny(lastPipeline.date), rows: lastPipeline.ledger_rows_ingested, reports: lastPipeline.reports_requested, fc: lastPipeline.forecasts_recomputed, alerts: lastPipeline.alerts_created, ms: lastPipeline.elapsed_ms })}

@@ -9,27 +9,34 @@ Column policy:
 from __future__ import annotations
 
 import json
+import os
 from datetime import datetime, timezone
 
-import pandas as pd
 from sqlalchemy import text
 
 from . import settings
 from .auth import hash_password
-from .db import Base, SessionLocal, engine
+from .db import SessionLocal, engine
+from .ledger_source import get_source, report_rows, validate
+from .migrate import reset_db
 from .models import ConfigRow, User
-from .rules.business_rules import DEFAULT_RULES, reconcile
-
-DAILY_COLS = ["agent_id", "date", "observed_cashout", "observed_cashin", "opening_cash", "closing_cash",
-              "opening_efloat", "closing_efloat", "cash_topup", "efloat_topup", "cash_stockout", "efloat_stockout"]
-TRUTH_COLS = ["agent_id", "date", "true_cashout_demand", "true_cashin_demand", "unserved_cashout", "unserved_cashin"]
-AGENT_COLS = ["agent_id", "division", "location_type", "urban", "garment", "remittance", "agri", "university"]
+from .rules.business_rules import DEFAULT_RULES
 
 DEMO_PASSWORDS = {"admin": "admin123"}   # agents: password = "agent" + lowercase id, e.g. agenta01
 
 
 def agent_password(agent_id: str) -> str:
     return f"agent{agent_id.lower()}"
+
+
+def demo_password(username: str) -> str:
+    """The published demo password for a seeded user (refused at login when demo mode is off)."""
+    return DEMO_PASSWORDS.get(username) or agent_password(username)
+
+
+def admin_password() -> str:
+    """UPAY_ADMIN_PASSWORD when set (needed outside demo mode), otherwise the demo password."""
+    return os.getenv("UPAY_ADMIN_PASSWORD") or DEMO_PASSWORDS["admin"]
 
 
 def is_seeded() -> bool:
@@ -43,31 +50,22 @@ def is_seeded() -> bool:
 def seed(force: bool = False, csv_path=None) -> dict:
     if not force and is_seeded():
         return {"seeded": False}
-    Base.metadata.drop_all(engine)
-    Base.metadata.create_all(engine)
-    df = pd.read_csv(csv_path or settings.DATA_CSV, parse_dates=["date"]).sort_values(["agent_id", "date"])
-    df["date"] = df["date"].dt.strftime("%Y-%m-%d")
-
-    agents = df.drop_duplicates("agent_id")[AGENT_COLS + ["agent_capacity_cash", "agent_capacity_efloat"]].rename(
-        columns={"agent_capacity_cash": "capacity_cash", "agent_capacity_efloat": "capacity_efloat"})
+    reset_db(engine)                     # schema comes from the migrations, so a seeded database is at head
+    source = get_source(csv_path=csv_path)
+    batch = validate(source.snapshot())
+    agents, df = batch.agents, batch.daily
     agents.to_sql("agents", engine, if_exists="append", index=False)
-    df[DAILY_COLS].to_sql("daily", engine, if_exists="append", index=False)
-    df[TRUTH_COLS].to_sql("ground_truth", engine, if_exists="append", index=False)
-
-    rows = []
-    for r in df[["agent_id", "date", "closing_cash", "reported_cash", "report_missing"]].itertuples(index=False):
-        rep = None if (r.report_missing == 1 or pd.isna(r.reported_cash)) else float(r.reported_cash)
-        rc = reconcile(float(r.closing_cash), rep, DEFAULT_RULES["recon_tolerance"])
-        rows.append(dict(agent_id=r.agent_id, date=r.date, reported_cash=rep, ledger_cash=float(r.closing_cash),
-                         gap=rc["gap"], gap_pct=rc["gap_pct"], status=rc["status"], source="replay", submitted_at=None))
-    pd.DataFrame(rows).to_sql("reports", engine, if_exists="append", index=False)
+    df.to_sql("daily", engine, if_exists="append", index=False)
+    if batch.ground_truth is not None:
+        batch.ground_truth.to_sql("ground_truth", engine, if_exists="append", index=False)
+    report_rows(batch, DEFAULT_RULES["recon_tolerance"]).to_sql("reports", engine, if_exists="append", index=False)
 
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     with SessionLocal() as db:
         db.add(ConfigRow(key="sim_date", value=json.dumps(settings.SIM_DEFAULT_DATE)))
         for k, v in DEFAULT_RULES.items():
             db.add(ConfigRow(key=k, value=json.dumps(v)))
-        db.add(User(username="admin", password_hash=hash_password(DEMO_PASSWORDS["admin"]), role="admin",
+        db.add(User(username="admin", password_hash=hash_password(admin_password()), role="admin",
                     agent_id=None, display_name="Distribution Office"))
         for aid in sorted(agents["agent_id"]):
             db.add(User(username=aid.lower(), password_hash=hash_password(agent_password(aid)), role="agent",

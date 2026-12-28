@@ -7,12 +7,14 @@ services:
       UPAY_VAR_DIR: /var/upay              # SQLite lives here
       UPAY_JWT_SECRET: ${UPAY_JWT_SECRET:-change-me-for-anything-but-a-local-demo-0123456789}
       UPAY_CORS: http://localhost:3000,http://127.0.0.1:3000
+      UPAY_DEMO_MODE: ${UPAY_DEMO_MODE:-true}
+      UPAY_LOG_FORMAT: json
     volumes:
       - ./files:/data/files:ro
       - upay-var:/var/upay
     ports: ["8000:8000"]
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/health')"]
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/ready')"]
       interval: 10s
       retries: 12
   web:

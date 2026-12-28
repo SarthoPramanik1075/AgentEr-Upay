@@ -8,13 +8,15 @@ from pathlib import Path
 # Isolated DB for tests: must be set BEFORE importing the app (settings read env at import time).
 _TMP = Path(tempfile.mkdtemp(prefix="upay_test_"))
 os.environ["UPAY_VAR_DIR"] = str(_TMP)
-os.environ["UPAY_DB_URL"] = f"sqlite:///{(_TMP / 'test.db').as_posix()}"
+# UPAY_TEST_DB_URL runs the whole suite on another database, e.g. postgresql+psycopg://user@host:5432/upay_test
+os.environ["UPAY_DB_URL"] = os.getenv("UPAY_TEST_DB_URL") or f"sqlite:///{(_TMP / 'test.db').as_posix()}"
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 warnings.filterwarnings("ignore")
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
+from app.auth import login_limiter  # noqa: E402
 from app.main import app  # noqa: E402
 from app.seeding import seed  # noqa: E402
 from app.services.context import ledger  # noqa: E402
@@ -30,6 +32,7 @@ def client():
     with TestClient(app) as c:
         seed(force=True)
         ledger.load()
+        login_limiter.reset()
         yield c
 
 

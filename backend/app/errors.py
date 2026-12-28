@@ -1,4 +1,6 @@
 """One consistent error envelope: {"error": {"code", "message", "details"}}."""
+import logging
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -30,5 +32,6 @@ def install_handlers(app: FastAPI) -> None:
         return JSONResponse(_body("validation_error", "Invalid input", details), status_code=422)
 
     @app.exception_handler(Exception)
-    async def _any(_: Request, e: Exception):
+    async def _any(r: Request, e: Exception):
+        logging.getLogger("upay.errors").error("Unhandled error on %s %s", r.method, r.url.path, exc_info=e)
         return JSONResponse(_body("internal_error", "Unexpected server error"), status_code=500)
