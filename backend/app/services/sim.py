@@ -53,6 +53,7 @@ def _move(db: Session, actor: str, target: date, action: str) -> dict:
     # the same response. If it takes longer, the client follows the job at GET /sim/jobs/{id}.
     job = worker.wait(job_id, settings.PIPELINE_WAIT_S) if worker.running else worker.run_inline(db, job_id)
     job = job or worker.get(job_id)
+    assert job is not None                 # the row was committed above
     return dict(state=state(ctx), pipeline=job["result"] if job["status"] == "done" else None, job=_job_public(job))
 
 

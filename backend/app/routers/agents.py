@@ -37,7 +37,7 @@ def get_agent(agent_id: str, user: User = Depends(current_user), db: Session = D
     aid = authorize_agent(user, agent_id)
     ctx = Ctx(db)
     a = ctx.agent(aid)
-    led = ledger.row(aid, ctx.sim_date)
+    led = ledger.require_row(aid, ctx.sim_date)
     return dict(agent_id=aid, division=a["division"], location_type=a["location_type"], capacity_cash=a["capacity_cash"],
                 capacity_efloat=a["capacity_efloat"], sim_date=ctx.sim_date.isoformat(),
                 balances=dict(ledger_cash=round(float(led["closing_cash"])), efloat=round(float(led["closing_efloat"]))),
@@ -83,7 +83,7 @@ def cash_report(agent_id: str, body: CashReportIn, user: User = Depends(current_
     if body.date is not None and body.date != ctx.sim_date:
         raise ApiError(422, "validation_error", f"Reports can only be submitted for today ({ctx.sim_date.isoformat()})")
     d = ctx.sim_date
-    led = ledger.row(aid, d)
+    led = ledger.require_row(aid, d)
     rec = reconcile(float(led["closing_cash"]), float(body.cash), ctx.rules["recon_tolerance"])
     row = db.scalar(select(Report).where(Report.agent_id == aid, Report.date == d.isoformat()))
     before = None if row is None else dict(reported=row.reported_cash, status=row.status, source=row.source)

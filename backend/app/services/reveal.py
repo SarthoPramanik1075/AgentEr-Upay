@@ -6,6 +6,8 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
+from typing import Any
+
 import numpy as np
 from sqlalchemy import select
 
@@ -25,7 +27,7 @@ def reveal(ctx: Ctx, agent_id: str, d: date) -> dict:
     days = [d + timedelta(days=k) for k in range(1, 8)]
     gt = {r.date: r for r in ctx.db.scalars(select(GroundTruth).where(
         GroundTruth.agent_id == agent_id, GroundTruth.date.in_([x.isoformat() for x in days])))}
-    origin = ledger.row(agent_id, d)
+    origin = ledger.require_row(agent_id, d)
     cash0, ef0 = float(origin["closing_cash"]), float(origin["closing_efloat"])
     a = ctx.agent(agent_id)
     tco = np.array([gt[x.isoformat()].true_cashout_demand for x in days])
@@ -33,9 +35,9 @@ def reveal(ctx: Ctx, agent_id: str, d: date) -> dict:
     cum = np.cumsum(tco - tci)
     buf_c, buf_e = br.risk_cfg_overrides(ctx.rules, a["location_type"], a["agent_id"])["buffer_frac"] * a["capacity_cash"], br.risk_cfg_overrides(ctx.rules, a["location_type"], a["agent_id"])["buffer_frac"] * a["capacity_efloat"]
     cf_cash, cf_ef = cash0 - cum, ef0 + cum
-    out = []
+    out: list[dict[str, Any]] = []
     for i, x in enumerate(days):
-        g, led = gt[x.isoformat()], ledger.row(agent_id, x)
+        g, led = gt[x.isoformat()], ledger.require_row(agent_id, x)
         out.append(dict(
             k=i + 1, date=x.isoformat(), true_cashout=round(g.true_cashout_demand), true_cashin=round(g.true_cashin_demand),
             served_cashout=round(float(led["observed_cashout"])), served_cashin=round(float(led["observed_cashin"])),

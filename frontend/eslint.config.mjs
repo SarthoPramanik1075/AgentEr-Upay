@@ -16,6 +16,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // End-to-end build and test output
+    ".next-e2e/**",
+    ".e2e-var/**",
+    "playwright-report/**",
+    "test-results/**",
   ]),
 ]);
 

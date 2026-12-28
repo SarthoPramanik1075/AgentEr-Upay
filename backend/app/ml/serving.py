@@ -129,7 +129,7 @@ def explain_days(bundle: dict, history: pd.DataFrame, agent_row: pd.Series, orig
     """Top drivers per forecast day and flow via lf.explain_prediction (exact tree-SHAP, BDT).
     Returns structured items so the UI can localise the text: label, value, flag, bdt, feature key."""
     f = serving_features(bundle, history, agent_row, origin, cash, efloat)
-    res = {"cashout": [], "cashin": [], "baseline_cashout": [], "baseline_cashin": []}
+    res: dict[str, list] = {"cashout": [], "cashin": [], "baseline_cashout": [], "baseline_cashin": []}
     for h in range(lf.H):
         row = f.iloc[[h]]
         for flow, key in (("co", "cashout"), ("ci", "cashin")):

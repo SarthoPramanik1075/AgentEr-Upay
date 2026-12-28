@@ -30,7 +30,9 @@ def _config() -> Config:
 
 
 def head() -> str:
-    return ScriptDirectory.from_config(_config()).get_current_head()
+    h = ScriptDirectory.from_config(_config()).get_current_head()
+    assert h is not None, "no migrations found"
+    return h
 
 
 def current(engine=None) -> str | None:

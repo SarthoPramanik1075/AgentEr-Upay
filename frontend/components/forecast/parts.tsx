@@ -220,7 +220,7 @@ export function DayTable({ fc }: { fc: Forecast }) {
           <tr>
             <Th rowSpan={2}>{t("fc.col.date")}</Th><Th rowSpan={2}>{t("fc.col.open")}</Th>
             <Th colSpan={4} className="text-center" style={{ color: "var(--c-a)" }}>{t("term.cashout")}</Th>
-            <Th colSpan={4} className="text-center" style={{ color: "var(--c-b)" }}>{t("term.cashin")}</Th>
+            <Th colSpan={4} className="text-center" style={{ color: "var(--c-b-text)" }}>{t("term.cashin")}</Th>
           </tr>
           <tr>
             {[0, 1].flatMap((i) => [t("fc.col.median"), t("fc.col.mean"), t("fc.col.range"), t("fc.col.surge")].map((c, j) => <Th key={`${i}${j}`}>{c}</Th>))}
@@ -228,7 +228,7 @@ export function DayTable({ fc }: { fc: Forecast }) {
         </thead>
         <tbody>
           {fc.days.map((d) => (
-            <Tr key={d.date} className={!d.is_working_day ? "opacity-85" : undefined}>
+            <Tr key={d.date}>
               <Td className="whitespace-nowrap font-semibold">{fmt.date(d.date)}</Td>
               <Td><NeuBadge tone={d.is_working_day ? "ok" : "neutral"}>{d.is_working_day ? t("fc.open") : t("fc.closed_short")}{d.is_holiday ? " ★" : ""}</NeuBadge></Td>
               {(["cashout", "cashin"] as const).map((f) => (

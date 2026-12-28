@@ -9,11 +9,12 @@ Design principles
   * Every change carries a machine-readable reason (code + numbers) that the UI renders in the user's language.
 """
 from __future__ import annotations
+from typing import Any
 
 import math
 from statistics import median
 
-GUARD = dict(
+GUARD: dict[str, Any] = dict(
     min_days=20,                 # uncensored days needed before any model-calibration based change
     z_gate=1.5,                  # |z| of the P90-breach rate against its nominal 10% needed to move coverage
     cov_up=0.15, cov_down=0.05,  # largest move of the coverage target in one change

@@ -41,7 +41,7 @@ def alerts_for_payload(ctx: Ctx, p: dict, prev_status: str | None) -> int:
     cand: list[tuple[str, str, str, dict]] = []
     c, e, W = p["cash"]["risk_pct"], p["efloat"]["risk_pct"], p["cash"]["window_days"]
     params = dict(cash_pct=c, efloat_pct=e, window_days=W)
-    prev_rank = STATUS_RANK.get(prev_status, -1)
+    prev_rank = STATUS_RANK.get(prev_status or "", -1)
     if p["status"] == "HIGH" and prev_rank < STATUS_RANK["HIGH"]:
         cand.append(("risk_high", "high",
                      f"{aid}: HIGH run-out risk before the next possible top-up (cash {c:.0f}%, e-float {e:.0f}%, {W}-day window).", params))

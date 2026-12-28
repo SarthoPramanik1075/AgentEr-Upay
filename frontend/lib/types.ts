@@ -189,6 +189,7 @@ export interface PipelineJob {
 
 export interface FlowMetrics { n: number; wape: number; pinball: number; coverage80: number; coverage50: number; width80: number }
 export type FamilyMetrics = { co: FlowMetrics; ci: FlowMetrics };
+export type PathModel = "independent" | "correlated" | "ar1" | "t_copula_nu4" | "t_copula_nu6" | "t_copula_nu10";
 export interface PathRates { rates: Record<string, number | null>; n_windows: number; tail_error: number; coverage_error: number }
 export interface ModelEvidence {
   stamp: string; generated: string;
@@ -200,7 +201,8 @@ export interface ModelEvidence {
   unseen_event: Record<string, FamilyMetrics>;
   conformal: Record<"co" | "ci", Record<string, Record<string, number>>>;
   dependence: { n_origins?: number; t_nu?: number; ar1?: { rho_day: number; rho_cross: number }; method?: string; dataset?: string };
-  paths?: { protocol: string; estimate: { n_origins: number; rho_day: number; rho_cross: number; t_nu: number }; results: Record<string, { "3d": PathRates; "7d": PathRates }> };
+  paths?: { protocol: string; estimate: { n_origins: number; rho_day: number; rho_cross: number; t_nu: number };
+    results: Record<PathModel, { "3d": PathRates; "7d": PathRates }> & { _nominal?: Record<string, number> } };
   active: { model_choice: "challenger" | "reference"; dependence_mode: DepMode };
 }
 

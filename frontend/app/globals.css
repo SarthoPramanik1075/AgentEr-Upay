@@ -31,6 +31,7 @@
   --ok: #1F9D63;   --watch: #F08A00;   --high: #E5484D;
   --ok-text: #12704A; --watch-text: #8A4B00; --high-text: #B42318;
   --c-a: #1A4FD6;  --c-b: #C2570C;      /* chart series: A = cash-out / cash, B = cash-in / e-float */
+  --c-b-text: #A84A08;                  /* series B as small text: 4.5:1 or more on cards and insets (the chart colour is 3.98:1) */
   --c-a-soft: rgba(26, 79, 214, .16); --c-b-soft: rgba(194, 87, 12, .16);
   --closed: rgba(75, 90, 124, .16);
   --nav-active-bg: #FFC20E; --nav-active-fg: #0B1A3F;
@@ -49,6 +50,7 @@
   --ok: #34C98A; --watch: #F5A524; --high: #FF6B6B;
   --ok-text: #4FD99C; --watch-text: #FFC266; --high-text: #FF8A80;
   --c-a: #6E95F5; --c-b: #D2772F;
+  --c-b-text: #D2772F;
   --c-a-soft: rgba(110, 149, 245, .26); --c-b-soft: rgba(210, 119, 47, .26);
   --closed: rgba(170, 182, 214, .12);
 }
@@ -65,6 +67,7 @@
     --ok: #34C98A; --watch: #F5A524; --high: #FF6B6B;
     --ok-text: #4FD99C; --watch-text: #FFC266; --high-text: #FF8A80;
     --c-a: #6E95F5; --c-b: #D2772F;
+  --c-b-text: #D2772F;
     --c-a-soft: rgba(110, 149, 245, .26); --c-b-soft: rgba(210, 119, 47, .26);
     --closed: rgba(170, 182, 214, .12);
   }

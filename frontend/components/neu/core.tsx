@@ -173,10 +173,11 @@ export function NeuModal({ open, onClose, title, children, side = "center", foot
 }
 
 /* ---------------------------------------------------------------- NeuTable */
-/** Flat rows with inset hover; only the table container carries a shadow (no heavy shadow per row). */
+/** Flat rows with inset hover; only the table container carries a shadow (no heavy shadow per row).
+ *  The container is a named, focusable region so keyboard users can scroll a table wider (or taller) than the screen. */
 export function NeuTable({ children, className, caption }: { children: ReactNode; className?: string; caption?: string }) {
   return (
-    <div className={cx("neu-inset neu-scroll overflow-x-auto p-2", className)}>
+    <div className={cx("neu-inset neu-scroll overflow-x-auto p-2", className)} tabIndex={0} role={caption ? "region" : undefined} aria-label={caption}>
       <table className="w-full min-w-max border-separate border-spacing-y-0.5 text-sm">
         {caption && <caption className="sr-only">{caption}</caption>}
         {children}

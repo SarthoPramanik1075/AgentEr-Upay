@@ -219,7 +219,8 @@ def simple_plan(cands: list[Candidate], settings: dict) -> dict[str, float]:
     rule recommends, and stop when the cash budget or the division's trip limit runs out (a partial fill if it still makes a trip)."""
     order = sorted((c for c in cands if c.rule_amount > 0 and c.xmax > 0), key=lambda c: (c.status != "HIGH", -c.risk_pct, c.key))
     amounts = {c.key: 0.0 for c in cands}
-    net, trips = 0.0, {}
+    net = 0.0
+    trips: dict[str, int] = {}
     for c in order:
         x = min(c.rule_amount, c.xmax)
         if c.kind == "cash":

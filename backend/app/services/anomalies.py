@@ -54,7 +54,8 @@ def detect_agent(ctx: Ctx, agent_id: str, d: date) -> list[dict]:
 
 def _merge_flows(dets: list[dict]) -> list[dict]:
     """Same agent, same direction on both flows -> one 'both' detection (multiplier = mean)."""
-    out, used = [], set()
+    out: list[dict] = []
+    used: set[int] = set()
     for i, a in enumerate(dets):
         if i in used:
             continue
@@ -87,7 +88,8 @@ def _plan(ctx: Ctx, d: date) -> list[dict]:
     sizes: dict[str, int] = defaultdict(int)
     for a in ledger.agents.values():
         sizes[a["division"]] += 1
-    plans, folded = [], set()
+    plans: list[dict] = []
+    folded: set[int] = set()
     for div, items in by_div.items():
         for flow in ("both", "cashout", "cashin"):
             for direction in ("up", "down"):
