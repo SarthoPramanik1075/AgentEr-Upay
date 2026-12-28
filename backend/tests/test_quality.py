@@ -93,3 +93,29 @@ def test_bad_ledger_day_switches_forecast_to_low_confidence_and_alerts(client, a
     alerts = client.get("/alerts?limit=200", headers=admin).json()
     items = alerts["items"] if isinstance(alerts, dict) else alerts
     assert any(a["type"] == "data_quality" and a["agent_id"] == "A03" for a in items)
+
+
+def test_demo_fault_shows_low_confidence_then_clears_and_is_admin_only(client, admin, agent_a01):
+    body = {"agent_id": "A05", "kind": "spike_10x"}
+    assert client.post("/admin/data-faults", json=body, headers=agent_a01).status_code == 403
+    assert client.post("/admin/data-faults", json={"agent_id": "A05", "kind": "delete_db"}, headers=admin).status_code == 422
+    before = client.get("/agents/A05/forecast?explain=false", headers=admin).json()
+    r = client.post("/admin/data-faults", json=body, headers=admin)
+    assert r.status_code == 201, r.text
+    assert r.json()["date"] == "2025-08-29" and r.json()["kind"] == "spike_10x"
+    fc = client.get("/agents/A05/forecast?explain=false", headers=admin).json()
+    assert fc["quality"]["mode"] == "degraded" and fc["quality"]["action"] == "repaired_days"
+    assert client.get("/admin/data-faults", headers=admin).json()["items"][0]["agent_id"] == "A05"
+    assert client.get("/agents/A01/forecast?explain=false", headers=admin).json()["quality"]["mode"] == "normal"   # others untouched
+    assert client.delete("/admin/data-faults/A05", headers=admin).status_code == 200
+    after = client.get("/agents/A05/forecast?explain=false", headers=admin).json()
+    assert after["quality"]["mode"] == "normal" and after["days"] == before["days"]
+    assert client.delete("/admin/data-faults/A05", headers=admin).status_code == 404
+    log = client.get("/admin/audit?limit=5", headers=admin).json()
+    assert {x["action"] for x in log} >= {"data_fault_inject", "data_fault_clear"}
+
+
+@pytest.mark.parametrize("kind", ["missing_day", "negative_flow", "zero_flow", "stuck_feed"])
+def test_every_demo_fault_is_caught(client, admin, kind):
+    assert client.post("/admin/data-faults", json={"agent_id": "A02", "kind": kind}, headers=admin).status_code == 201
+    assert client.get("/agents/A02/forecast?explain=false", headers=admin).json()["quality"]["mode"] == "degraded"

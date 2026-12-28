@@ -17,7 +17,7 @@ from ..errors import ApiError
 from ..ml.model_store import default_risk_config
 from ..models import Alert, AuditLog, Event, User
 from ..rules import business_rules as br
-from ..services import adaptive, anomalies, dispatch, evidence, overview as overview_svc
+from ..services import adaptive, anomalies, dispatch, evidence, faults, overview as overview_svc
 from ..services.alerts import alert_dict
 from ..services.context import Ctx, audit, event_dict, event_label, ledger, now_iso, set_config
 
@@ -57,6 +57,11 @@ class ConfigPatch(BaseModel):
     buffer_by_tier: dict[str, float] | None = None
     topup_mult_by_tier: dict[str, float] | None = None
     economics: dict | None = None
+
+
+class FaultIn(BaseModel):
+    agent_id: str = Field(max_length=8)
+    kind: Literal["spike_10x", "missing_day", "negative_flow", "zero_flow", "stuck_feed"]
 
 
 class EventIn(BaseModel):
@@ -189,6 +194,33 @@ def lost_demand(_: User = Depends(require_admin)):
     """Module M1, evaluated and not adopted: retraining on demand with stock-out losses restored vs the current challenger
     and an oracle trained on true demand, plus how well each method estimates a stock-out day's demand. Synthetic data."""
     return evidence.lost_demand()
+
+
+@router.get("/admin/data-faults")
+def list_faults(_: User = Depends(require_admin)):
+    """Demo data faults currently injected (in memory only; a restart or re-seed clears them)."""
+    ledger.ensure()
+    return dict(items=faults.listing(), kinds=faults.KINDS, lag_days=faults.FAULT_LAG)
+
+
+@router.post("/admin/data-faults", status_code=201)
+def inject_fault(body: FaultIn, user: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Demo only: make one ledger day of an agent bad, to show the data-quality guard. The database is not changed."""
+    ctx = Ctx(db)
+    f = faults.inject(ctx, body.agent_id, body.kind)
+    audit(db, user.username, "data_fault_inject", "agent", f["agent_id"], dict(kind=f["kind"], date=f["date"]))
+    db.commit()
+    return f
+
+
+@router.delete("/admin/data-faults/{agent_id}")
+def clear_fault(agent_id: str, user: User = Depends(require_admin), db: Session = Depends(get_db)):
+    ledger.ensure()
+    if not faults.clear(agent_id):
+        raise ApiError(404, "not_found", "No demo fault for this agent")
+    audit(db, user.username, "data_fault_clear", "agent", agent_id.upper(), {})
+    db.commit()
+    return dict(cleared=agent_id.upper())
 
 
 @router.get("/admin/quality-evidence")

@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import { AlertList } from "@/components/AlertList";
 import { ForecastView } from "@/components/forecast/ForecastView";
+import { FaultDemo } from "@/components/forecast/FaultDemo";
 import { ActionCard, ReconBadge, ReconCard } from "@/components/forecast/parts";
 import { EmptyState, ErrorState, NeuBadge, NeuCard, NeuTable, NeuToggle, Skeleton, StatusBadge, Td, Th, Tr, useToast } from "@/components/neu";
 import { api } from "@/lib/api";
@@ -43,10 +44,13 @@ export default function AgentDetail() {
           </div>
           <p className="text-sm text-muted">{fc.agent.division} · {typeLabel(fc.agent.location_type)} · {t("term.capacity")}: {t("term.cash")} {fmt.bdt(fc.agent.capacity_cash)}, {t("term.efloat")} {fmt.bdt(fc.agent.capacity_efloat)}</p>
         </div>
-        <NeuCard variant="inset" className="flex max-w-sm flex-col gap-1 !p-3">
-          <NeuToggle checked={reveal} onChange={setReveal} label={t("adm.agent.reveal")} />
-          <p className="text-xs text-muted">{sim?.can_reveal ? t("adm.agent.reveal.sub") : t("adm.agent.reveal.unavailable", { date: fmt.date(sim?.reveal_max_date ?? "2025-12-24") })}</p>
-        </NeuCard>
+        <div className="flex max-w-sm flex-col gap-3">
+          <NeuCard variant="inset" className="flex flex-col gap-1 !p-3">
+            <NeuToggle checked={reveal} onChange={setReveal} label={t("adm.agent.reveal")} />
+            <p className="text-xs text-muted">{sim?.can_reveal ? t("adm.agent.reveal.sub") : t("adm.agent.reveal.unavailable", { date: fmt.date(sim?.reveal_max_date ?? "2025-12-24") })}</p>
+          </NeuCard>
+          <FaultDemo agentId={id} onChange={() => { reload(); reloadAlerts(); }} />
+        </div>
       </div>
 
       {reveal && sim?.can_reveal && (

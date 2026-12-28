@@ -272,7 +272,7 @@ make test                      # macOS / Linux  (cd backend && python -m pytest 
 cd frontend && npm run lint && npm run build     # lint + TypeScript type-check + production build
 ```
 
-The backend suite has **146 tests** (about 2 min) and uses an isolated temporary database:
+The backend suite has **151 tests** (about 2 min) and uses an isolated temporary database:
 - **Auth and role isolation**: all 16 agents log in with their Agent ID and can read only their own data; agent to admin endpoints returns 403; no token returns 401.
 - **No leakage**: no ground-truth or generator column appears in any response outside the admin reveal.
 - **Train/serve consistency**: the serving path produces the same features and quantiles as the supplied code, and `run_forecast` equals the supplied `forecast_agent`; the serving module is byte-identical to the supplied file.
@@ -320,7 +320,8 @@ JSON, JWT bearer, one error envelope `{"error":{"code","message","details"}}`. A
 | `GET /admin/allocation`, `POST /admin/allocation/solve`, `PUT /admin/allocation/settings`, `POST /admin/allocation/approve` | network-wide optimised plan, what-if and fixed amounts, budgets, approve to orders |
 | `GET /admin/routes`, `PUT /admin/routes/settings`, `GET /admin/routing-evidence` | distributor routes for today's plan, vehicle settings, 200-agent evaluation |
 | `GET /admin/model-evidence` | model comparison, calibration, unseen tests, path dependence (admin; offline, synthetic) |
-| `GET /admin/policy-arms`, `GET /admin/alert-evidence`, `GET /admin/fairness`, `GET /admin/lost-demand`, `GET /admin/quality-evidence` | habit vs fixed threshold vs hybrid on identical demand, alert precision / recall / lead time, the same metrics by agent group (admin; offline, synthetic) |
+| `GET /admin/policy-arms`, `GET /admin/alert-evidence`, `GET /admin/fairness`, `GET /admin/lost-demand`, `GET /admin/quality-evidence` |
+| `GET/POST /admin/data-faults`, `DELETE /admin/data-faults/{id}` | demo only: make one recent ledger day of an agent bad (in memory, never the database) to show the data-quality guard; audit-logged | habit vs fixed threshold vs hybrid on identical demand, alert precision / recall / lead time, the same metrics by agent group (admin; offline, synthetic) |
 | `GET /impact`, `GET /health` | static offline-evaluation JSON (labelled synthetic), health |
 
 The audit log records config changes, orders, cash reports, events, simulation-clock moves and failed logins.
@@ -411,7 +412,7 @@ The honest reading: the system is clearly better than a fixed threshold (almost 
 | Real demand rise, x1.6 for 3 weeks | 15% | 18.3% | 18.3% | – |
 | One day 2x too high (not designed to catch) | 0.4% | 16.6% | 16.6% | 16.3% |
 
-No false alarm on 688 clean agent-nights. The missed faults are mostly harmless ones (a 10x day that was a near-zero day, a stuck value at the edge of the window, a zero balance x1000). A rise in demand is seldom flagged because the model's own lags follow it within days. **What changed from the plan:** the plan said to fall back to a same-weekday baseline; measured, that made the error about 29-30%, almost twice the model's, because the model copes with one bad day far better than a simple baseline. So the guard repairs the failed days and keeps the model, which brings the error back to within half a point of clean data.
+To see it live, open an agent on the admin side and use **Demo: simulate a data fault**: the forecast turns low-confidence at once and an alert is raised on the next night. No false alarm on 688 clean agent-nights. The missed faults are mostly harmless ones (a 10x day that was a near-zero day, a stuck value at the edge of the window, a zero balance x1000). A rise in demand is seldom flagged because the model's own lags follow it within days. **What changed from the plan:** the plan said to fall back to a same-weekday baseline; measured, that made the error about 29-30%, almost twice the model's, because the model copes with one bad day far better than a simple baseline. So the guard repairs the failed days and keeps the model, which brings the error back to within half a point of clean data.
 
 ### Lost-demand correction: tested, not adopted
 

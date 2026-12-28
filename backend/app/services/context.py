@@ -30,6 +30,7 @@ class Ledger:
     def __init__(self):
         self.frames: dict[str, pd.DataFrame] = {}
         self.agents: dict[str, dict] = {}
+        self.faults: dict[str, dict] = {}            # demo data faults (services/faults.py); in memory only
         self._lock = threading.Lock()
 
     def load(self) -> None:
@@ -37,6 +38,7 @@ class Ledger:
             d = pd.read_sql("select * from daily order by agent_id, date", engine)
             d["date"] = pd.to_datetime(d["date"])
             self.frames = {aid: g[LEDGER_COLS].reset_index(drop=True) for aid, g in d.groupby("agent_id")}
+            self.faults = {}
             a = pd.read_sql("select * from agents order by agent_id", engine)
             self.agents = {r["agent_id"]: {k: (v.item() if hasattr(v, "item") else v) for k, v in r.items()}
                            for r in a.to_dict("records")}
