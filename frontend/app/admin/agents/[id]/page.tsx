@@ -73,8 +73,8 @@ export default function AgentDetail() {
       <NeuCard className="flex flex-col gap-3">
         <h2 className="text-base font-bold">{t("adm.agent.recon")}</h2>
         {!hist ? <Skeleton className="h-40" /> : (
-          <div className="max-h-96 overflow-y-auto neu-scroll">
-            <NeuTable caption={t("adm.agent.recon")}>
+          <div>
+            <NeuTable caption={t("adm.agent.recon")} className="max-h-96 overflow-y-auto">
               <thead><tr><Th>{t("fc.col.date")}</Th><Th>{t("rec.ledger")}</Th><Th>{t("rec.reported")}</Th><Th>{t("rec.gap")}</Th><Th>{t("common.status")}</Th></tr></thead>
               <tbody>
                 {[...hist.rows].reverse().map((r) => (

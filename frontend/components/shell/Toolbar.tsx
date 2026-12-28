@@ -18,8 +18,9 @@ export function ThemeButton() {
 export function LangButton() {
   const { lang, setLang, t } = useI18n();
   return (
-    <NeuButton onClick={() => setLang(lang === "en" ? "bn" : "en")} aria-label={t("lang.label")} icon={<Languages size={18} aria-hidden className="hidden sm:block" />}>
-      {t("lang.toggle")}
+    // WCAG 2.5.3: the accessible name contains the visible text, which is the other language's own name
+    <NeuButton onClick={() => setLang(lang === "en" ? "bn" : "en")} aria-label={`${t("lang.label")}: ${t("lang.toggle")}`} icon={<Languages size={18} aria-hidden className="hidden sm:block" />}>
+      <span lang={lang === "en" ? "bn" : "en"}>{t("lang.toggle")}</span>
     </NeuButton>
   );
 }

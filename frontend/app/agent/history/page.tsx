@@ -34,8 +34,8 @@ export default function HistoryPage() {
       <HistoryChart rows={data.rows} capacityCash={data.capacity_cash} />
       <NeuCard className="flex flex-col gap-3">
         <h2 className="text-base font-bold">{t("hist.table")}</h2>
-        <div className="max-h-[28rem] overflow-y-auto neu-scroll">
-          <NeuTable caption={t("hist.table")}>
+        <div>
+          <NeuTable caption={t("hist.table")} className="max-h-[28rem] overflow-y-auto">
             <thead><tr><Th>{t("fc.col.date")}</Th><Th>{t("hist.col.cash")}</Th><Th>{t("hist.col.efloat")}</Th><Th>{t("hist.col.topup")}</Th><Th>{t("hist.col.flags")}</Th><Th>{t("hist.col.report")}</Th></tr></thead>
             <tbody>
               {rows.slice(0, 120).map((r) => (
