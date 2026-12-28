@@ -2,7 +2,6 @@
 import copy
 import hashlib
 import time
-from datetime import date
 from pathlib import Path
 
 import numpy as np
@@ -14,8 +13,6 @@ from app.ml import liquidity_forecaster as lf
 from app.ml import serving
 from app.ml.model_store import get_bundle
 from app.services import forecasts
-from app.services.context import Ctx, ledger
-from conftest import login
 
 ORIGIN = pd.Timestamp("2025-12-10")
 

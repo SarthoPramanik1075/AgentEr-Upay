@@ -1,0 +1,301 @@
+{
+ "stamp": "Synthetic data. Test period 1 Sep to 31 Dec 2025. True demand is read only to score; training never sees it.",
+ "method": {
+  "method": "conditional median of the day-ahead forecast given demand >= served",
+  "labels": "5 draws per stock-out day (multiple imputation)",
+  "window_days": 56,
+  "passes": 2
+ },
+ "passes": [
+  {
+   "pass_": 1,
+   "corrected_days": 295,
+   "mean_relative_change_vs_previous_pass": null,
+   "trees": {
+    "co_0.1": 435,
+    "co_0.25": 422,
+    "co_0.5": 429,
+    "co_0.75": 364,
+    "co_0.9": 140,
+    "ci_0.1": 429,
+    "ci_0.25": 210,
+    "ci_0.5": 266,
+    "ci_0.75": 130,
+    "ci_0.9": 103
+   }
+  },
+  {
+   "pass_": 2,
+   "corrected_days": 295,
+   "mean_relative_change_vs_previous_pass": 0.04340443612723038,
+   "trees": {
+    "co_0.1": 635,
+    "co_0.25": 414,
+    "co_0.5": 377,
+    "co_0.75": 372,
+    "co_0.9": 170,
+    "ci_0.1": 396,
+    "ci_0.25": 191,
+    "ci_0.5": 263,
+    "ci_0.75": 119,
+    "ci_0.9": 108
+   }
+  }
+ ],
+ "history_restoration": {
+  "co": {
+   "days": 47,
+   "served_vs_true": -0.274,
+   "corrected_vs_true": -0.0782
+  },
+  "ci": {
+   "days": 19,
+   "served_vs_true": -0.2557,
+   "corrected_vs_true": -0.0456
+  }
+ },
+ "imputation": {
+  "co": {
+   "days": 221,
+   "served_only": {
+    "total_vs_true": -0.2983,
+    "lost_recovered": 0.0,
+    "mae_share": 0.2983
+   },
+   "p75_floor": {
+    "total_vs_true": -0.036,
+    "lost_recovered": 0.8795,
+    "mae_share": 0.1695
+   },
+   "conditional_median": {
+    "total_vs_true": -0.048,
+    "lost_recovered": 0.8392,
+    "mae_share": 0.1564
+   }
+  },
+  "ci": {
+   "days": 72,
+   "served_only": {
+    "total_vs_true": -0.2494,
+    "lost_recovered": 0.0,
+    "mae_share": 0.2494
+   },
+   "p75_floor": {
+    "total_vs_true": -0.0336,
+    "lost_recovered": 0.8653,
+    "mae_share": 0.1497
+   },
+   "conditional_median": {
+    "total_vs_true": -0.0587,
+    "lost_recovered": 0.7646,
+    "mae_share": 0.1354
+   }
+  }
+ },
+ "scores": {
+  "current_challenger": {
+   "co": {
+    "stockout_days": {
+     "n": 326,
+     "bias": -0.1496,
+     "wape": 0.1933,
+     "coverage80": 0.6902
+    },
+    "normal_days": {
+     "n": 13002,
+     "bias": -0.021,
+     "wape": 0.1687,
+     "coverage80": 0.8231
+    },
+    "normal_days_after_stockout": {
+     "n": 4430,
+     "bias": -0.0198,
+     "wape": 0.1712,
+     "coverage80": 0.8038
+    },
+    "stockout_days_by_type": {
+     "garment_urban": {
+      "n": 88,
+      "bias": -0.1162
+     },
+     "remittance_urban": {
+      "n": 35,
+      "bias": -0.1285
+     },
+     "rural": {
+      "n": 161,
+      "bias": -0.2701
+     },
+     "university_urban": {
+      "n": 42,
+      "bias": -0.0734
+     }
+    }
+   },
+   "ci": {
+    "stockout_days": {
+     "n": 133,
+     "bias": -0.1568,
+     "wape": 0.2132,
+     "coverage80": 0.4812
+    },
+    "normal_days": {
+     "n": 13195,
+     "bias": 0.0264,
+     "wape": 0.1759,
+     "coverage80": 0.8122
+    },
+    "normal_days_after_stockout": {
+     "n": 2260,
+     "bias": 0.017,
+     "wape": 0.1617,
+     "coverage80": 0.7925
+    },
+    "stockout_days_by_type": {
+     "market_urban": {
+      "n": 133,
+      "bias": -0.1568
+     }
+    }
+   }
+  },
+  "m1_lost_demand": {
+   "co": {
+    "stockout_days": {
+     "n": 326,
+     "bias": -0.1701,
+     "wape": 0.2017,
+     "coverage80": 0.684
+    },
+    "normal_days": {
+     "n": 13002,
+     "bias": -0.0211,
+     "wape": 0.1698,
+     "coverage80": 0.8021
+    },
+    "normal_days_after_stockout": {
+     "n": 4430,
+     "bias": -0.0291,
+     "wape": 0.1712,
+     "coverage80": 0.793
+    },
+    "stockout_days_by_type": {
+     "garment_urban": {
+      "n": 88,
+      "bias": -0.1441
+     },
+     "remittance_urban": {
+      "n": 35,
+      "bias": -0.1513
+     },
+     "rural": {
+      "n": 161,
+      "bias": -0.2777
+     },
+     "university_urban": {
+      "n": 42,
+      "bias": -0.0847
+     }
+    }
+   },
+   "ci": {
+    "stockout_days": {
+     "n": 133,
+     "bias": -0.1625,
+     "wape": 0.2177,
+     "coverage80": 0.5263
+    },
+    "normal_days": {
+     "n": 13195,
+     "bias": 0.0147,
+     "wape": 0.1753,
+     "coverage80": 0.8111
+    },
+    "normal_days_after_stockout": {
+     "n": 2260,
+     "bias": 0.0107,
+     "wape": 0.1617,
+     "coverage80": 0.7872
+    },
+    "stockout_days_by_type": {
+     "market_urban": {
+      "n": 133,
+      "bias": -0.1625
+     }
+    }
+   }
+  },
+  "oracle_true_demand": {
+   "co": {
+    "stockout_days": {
+     "n": 326,
+     "bias": -0.1434,
+     "wape": 0.1999,
+     "coverage80": 0.7147
+    },
+    "normal_days": {
+     "n": 13002,
+     "bias": -0.0239,
+     "wape": 0.1685,
+     "coverage80": 0.817
+    },
+    "normal_days_after_stockout": {
+     "n": 4430,
+     "bias": -0.0339,
+     "wape": 0.1696,
+     "coverage80": 0.8106
+    },
+    "stockout_days_by_type": {
+     "garment_urban": {
+      "n": 88,
+      "bias": -0.1103
+     },
+     "remittance_urban": {
+      "n": 35,
+      "bias": -0.1108
+     },
+     "rural": {
+      "n": 161,
+      "bias": -0.2594
+     },
+     "university_urban": {
+      "n": 42,
+      "bias": -0.0915
+     }
+    }
+   },
+   "ci": {
+    "stockout_days": {
+     "n": 133,
+     "bias": -0.1663,
+     "wape": 0.2241,
+     "coverage80": 0.5639
+    },
+    "normal_days": {
+     "n": 13195,
+     "bias": 0.0185,
+     "wape": 0.1759,
+     "coverage80": 0.8089
+    },
+    "normal_days_after_stockout": {
+     "n": 2260,
+     "bias": 0.0129,
+     "wape": 0.1623,
+     "coverage80": 0.8146
+    },
+    "stockout_days_by_type": {
+     "market_urban": {
+      "n": 133,
+      "bias": -0.1663
+     }
+    }
+   }
+  }
+ },
+ "adopted": false,
+ "notes": [
+  "Stock-out days are partly selected for high demand, so even the oracle under-forecasts them; compare M1 with the oracle, not with zero.",
+  "Not adopted: no gain over the current challenger, which is already at the oracle's level.",
+  "The dependence (copula) estimate is unchanged; it was fitted on the previous challenger's residuals."
+ ]
+}

@@ -57,6 +57,10 @@ def _load_challenger():
     return _challenger
 
 
+def challenger_available() -> bool:
+    return _load_challenger() is not None
+
+
 def effective_model(name: str) -> str:
     return "challenger" if name == "challenger" and _load_challenger() is not None else "reference"
 

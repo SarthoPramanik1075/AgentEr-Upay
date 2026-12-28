@@ -15,10 +15,11 @@ import numpy as np
 from .. import settings
 from ..errors import ApiError
 from ..ml import liquidity_forecaster as lf
-from ..ml import serving
+from ..ml import scenarios, serving
 from ..ml.dependence import load_dependence
 from ..ml.model_store import effective_model, get_bundle
 from ..rules import business_rules as br
+from . import quality
 from .context import Ctx, event_label, ledger
 
 DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
@@ -58,6 +59,26 @@ def _calendar(d: date) -> dict:
     return {r.date.date(): dict(working=bool(r.is_working_day), holiday=bool(r.is_holiday)) for r in cal.itertuples()}
 
 
+EID_REACH_DAYS = 40      # calendar features look up to 30 days around an Eid; beyond this the date makes no difference
+
+
+def eid_calendars(rules: dict, cal_cfg: dict, d: date) -> tuple[list | None, dict | None]:
+    """Scenarios for the nearest Eid within reach whose date is uncertain: ([(config or None, p)], payload info) or (None, None)."""
+    best = None
+    for which, mix in br.eid_beliefs(rules).items():
+        eid = date.fromisoformat(cal_cfg[f"eid_{which}"])
+        gap = abs((eid - d).days)
+        if gap <= EID_REACH_DAYS and (best is None or gap < best[0]):
+            best = (gap, which, eid, mix)
+    if best is None:
+        return None, None
+    _, which, eid, mix = best
+    cals = [(None if s == 0 else scenarios.shift_eid(cal_cfg, which, s), p) for s, p in sorted(mix.items())]
+    info = dict(which=which, calendar_date=eid.isoformat(),
+                scenarios=[dict(date=(eid + timedelta(days=s)).isoformat(), probability=round(p, 3)) for s, p in sorted(mix.items())])
+    return cals, info
+
+
 def raw_forecast(ctx: Ctx, agent_id: str, d: date, cash_used: float, efloat: float,
                  mode: str | None = None) -> tuple[dict, np.ndarray]:
     """mode: one of br.DEPENDENCE_MODES (default: the admin rule). Falls back to independent if no estimate is available."""
@@ -68,20 +89,23 @@ def raw_forecast(ctx: Ctx, agent_id: str, d: date, cash_used: float, efloat: flo
     model = effective_model(ctx.rules["model_choice"])
     targets = [d + timedelta(days=k) for k in range(1, lf.H + 1)]
     mult = br.event_multipliers(ctx.events, agent, targets)
-    key = (agent_id, d.isoformat(), br.config_hash({**ctx.rules, "dependence_mode": mode, "model_choice": model}, agent["location_type"], agent_id), int(round(cash_used)), hashlib.sha1(mult.tobytes()).hexdigest()[:8])
+    bundle = get_bundle(model)
+    qa = quality.assess(ctx, agent_id, d, model)          # data-quality guard (M5): may repair bad days or widen the ranges
+    key = (agent_id, d.isoformat(), br.config_hash({**ctx.rules, "dependence_mode": mode, "model_choice": model}, agent["location_type"], agent_id), int(round(cash_used)), hashlib.sha1(mult.tobytes()).hexdigest()[:8], qa["signature"])
     hit = _lru_get(_cache, key)
     if hit is not None:
         STATS["hits"] += 1
         return hit, mult
     STATS["misses"] += 1
-    bundle = get_bundle(model)
-    hist = ledger.history(agent_id, d)
+    hist = ledger.history(agent_id, d) if qa["history"] is None else \
+        qa["history"][["date", "observed_cashout", "observed_cashin"]].tail(settings.HISTORY_DAYS).copy()
     if len(hist) < lf.MIN_HIST:
         raise ApiError(422, "insufficient_history", "Need at least 28 days of history")
     cfg = {**bundle["risk_config"], **br.risk_cfg_overrides(ctx.rules, agent["location_type"], agent_id)}       # copy: the pickle is never mutated
+    cals, eid_info = eid_calendars(ctx.rules, bundle["calendar_config"], d)
     out = serving.run_forecast(bundle, hist, serving.agent_row_for_serving(bundle, agent_id), d, cash_used, efloat,
-                               cfg, mult, seed_for(agent_id, d), dependence=dep, location_type=agent["location_type"])
-    out["dependence_mode"], out["model"] = mode, model
+                               cfg, mult, seed_for(agent_id, d), dependence=dep, location_type=agent["location_type"], widen=qa["widen"], calendars=cals)
+    out["dependence_mode"], out["model"], out["quality"], out["eid"] = mode, model, quality.public(qa), eid_info
     _lru_put(_cache, key, out)
     return out, mult
 
@@ -199,7 +223,9 @@ def get_forecast(ctx: Ctx, agent_id: str, d: date, explain: bool = False, compar
         capital=dict(insufficient=bool(raw["float_insufficient"]), needed=_r(cap_needed), total_float=_r(cash + ef),
                      required_cash=_r(raw["recommended_cash_level"]), required_efloat=_r(raw["recommended_efloat_level"])),
         days=days, bands=bands, actions=actions, dependence=dependence,
-        model=dict(choice=raw["model"], calibrated=bool(get_bundle(raw["model"]).get("calibration")), name=get_bundle(raw["model"]).get("name")),
+        model=dict(choice=raw["model"], calibrated=bool(get_bundle(raw["model"]).get("calibration")), name=get_bundle(raw["model"]).get("name"),
+                   version=get_bundle(raw["model"]).get("version"), mode=raw["quality"]["mode"]),
+        quality=raw["quality"], eid=raw["eid"],
         expected_unserved=dict(cash=_r(unserved["cash"]), efloat=_r(unserved["efloat"]), total=_r(unserved["cash"] + unserved["efloat"]),
                                note="Model estimate inside the coverage window (Monte Carlo); not ground truth."),
         events=[dict(id=e["id"], kind=e["kind"], multiplier=e["multiplier"], flow=e["flow"], start_date=e["start_date"], end_date=e["end_date"],

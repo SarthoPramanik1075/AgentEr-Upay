@@ -5,6 +5,7 @@ from conftest import login
 def test_sim_state_and_advance(client, admin, agent_a01):
     s = client.get("/sim/state", headers=agent_a01).json()
     assert s["date"] == "2025-09-01" and s["can_advance"] and s["min_date"] == "2025-01-28"
+    assert s["default_date"] == "2025-09-01"          # the reset button jumps here; the frontend no longer hardcodes it
     r = client.post("/sim/advance", headers=admin).json()
     assert r["state"]["date"] == "2025-09-02"
     pl = r["pipeline"]

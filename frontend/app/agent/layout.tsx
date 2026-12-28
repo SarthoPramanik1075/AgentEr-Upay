@@ -34,7 +34,7 @@ export default function AgentLayout({ children }: { children: ReactNode }) {
                 <Logo size={34} />
                 <div className="min-w-0 leading-tight">
                   <Wordmark className="text-sm" />
-                  <div className="hero-muted truncate text-xs">{user?.display_name}{sim ? ` · ${fmt.date(sim.date)}` : ""}</div>
+                  <div className="hero-muted truncate text-xs" title={t("sim.replay_note")}>{user?.display_name}{sim ? ` · ${fmt.date(sim.date)}` : ""}</div>
                 </div>
               </div>
               <div className="on-brand flex shrink-0 items-center gap-1.5"><LangButton /><ThemeButton /><LogoutButton compact /></div>

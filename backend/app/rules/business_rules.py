@@ -23,6 +23,11 @@ DEFAULT_RULES = dict(
     high_threshold=50.0,         # risk >= 50%  -> HIGH
     watch_threshold=30.0,        # 30-50%       -> WATCH ; below -> OK
     recon_tolerance=0.10,        # |gap| > 10% of ledger cash -> "needs verification"
+    alert_cooldown_days=2,       # a risk alert of the same type is not raised again for an agent within this many days (stops HIGH/WATCH flapping)
+    alert_max_per_agent_day=3,   # at most this many new alerts per agent per night; the most severe are kept
+    # Eid date uncertainty (moon sighting): chance that each Eid falls one day earlier / later than the calendar date.
+    # Non-zero values make forecasts near that Eid mix the possible dates (ml/scenarios.py). 0 = the calendar date is certain.
+    eid_fitr_p_early=0.0, eid_fitr_p_late=0.0, eid_adha_p_early=0.0, eid_adha_p_late=0.0,
     model_choice="challenger",     # "challenger" (our retrained + calibrated model) | "reference" (the supplied bundle)
     dependence_mode="t_copula",    # multi-day path dependence in the Monte Carlo: "t_copula" | "correlated" (Gaussian) | "ar1" | "independent" (supplied default)
     # Per agent tier (location type). Empty = fall back to the global value above. Defaults are the COST-OPTIMAL values from the ROI
@@ -41,7 +46,11 @@ DEFAULT_RULES = dict(
 RULE_BOUNDS = dict(
     buffer_frac=(0.0, 0.5), coverage_prob=(0.5, 0.999), min_order_frac=(0.0, 0.5),
     high_threshold=(1.0, 100.0), watch_threshold=(0.0, 99.0), recon_tolerance=(0.01, 0.5),
+    alert_cooldown_days=(0, 14), alert_max_per_agent_day=(1, 10),
+    eid_fitr_p_early=(0.0, 0.9), eid_fitr_p_late=(0.0, 0.9), eid_adha_p_early=(0.0, 0.9), eid_adha_p_late=(0.0, 0.9),
 )
+EID_RULES = ("eid_fitr_p_early", "eid_fitr_p_late", "eid_adha_p_early", "eid_adha_p_late")
+INTEGER_RULES = ("alert_cooldown_days", "alert_max_per_agent_day")
 
 DEPENDENCE_MODES = ("t_copula", "correlated", "ar1", "independent")
 TOPUP_MULT_BOUNDS = (1.0, 3.0)
@@ -73,8 +82,15 @@ def validate_rules(patch: dict, current: dict) -> dict:
         v = merged[k]
         if not isinstance(v, (int, float)) or isinstance(v, bool) or not math.isfinite(v) or not (lo <= v <= hi):
             raise ValueError(f"{k} must be a number between {lo} and {hi}")
+    for k in INTEGER_RULES:
+        if merged[k] != int(merged[k]):
+            raise ValueError(f"{k} must be a whole number")
+        merged[k] = int(merged[k])
     if merged["watch_threshold"] >= merged["high_threshold"]:
         raise ValueError("watch_threshold must be below high_threshold")
+    for which in ("fitr", "adha"):
+        if merged[f"eid_{which}_p_early"] + merged[f"eid_{which}_p_late"] > 0.9 + 1e-9:
+            raise ValueError(f"eid_{which}: the chances of an earlier and a later date may add up to at most 0.9")
     if merged["model_choice"] not in MODEL_CHOICES:
         raise ValueError("model_choice must be 'challenger' or 'reference'")
     if merged["dependence_mode"] not in DEPENDENCE_MODES:
@@ -135,7 +151,18 @@ def topup_amount(req_level: float, current: float, cap: float, mult: float, min_
 
 
 def config_hash(rules: dict, tier: str | None = None, agent_id: str | None = None) -> str:
-    return hashlib.sha1(json.dumps({**risk_cfg_overrides(rules, tier, agent_id), "dep": rules["dependence_mode"], "model": rules["model_choice"]}, sort_keys=True).encode()).hexdigest()[:10]
+    return hashlib.sha1(json.dumps({**risk_cfg_overrides(rules, tier, agent_id), "dep": rules["dependence_mode"], "model": rules["model_choice"],
+                                    "eid": [rules[k] for k in EID_RULES]}, sort_keys=True).encode()).hexdigest()[:10]
+
+
+def eid_beliefs(rules: dict) -> dict[str, dict[int, float]]:
+    """{'fitr' | 'adha': {day shift: probability}} for each Eid whose date is uncertain (empty when all are certain)."""
+    out = {}
+    for which in ("fitr", "adha"):
+        e, l_ = float(rules[f"eid_{which}_p_early"]), float(rules[f"eid_{which}_p_late"])
+        if e > 0 or l_ > 0:
+            out[which] = {s: p for s, p in ((-1, e), (0, 1.0 - e - l_), (1, l_)) if p > 0}
+    return out
 
 
 # ------------------------------------------------------------- reconciliation --

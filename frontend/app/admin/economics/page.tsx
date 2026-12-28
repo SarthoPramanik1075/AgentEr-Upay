@@ -3,6 +3,7 @@ import { CircleCheck, FlaskConical, Save, Sparkles, TriangleAlert, Undo2 } from 
 import { useEffect, useState, type FormEvent } from "react";
 import { CartesianGrid, Legend, Line, LineChart, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AXIS, GRID } from "@/components/charts/common";
+import { PolicyArms } from "@/components/evidence/PolicyArms";
 import { ErrorState, NeuBadge, NeuButton, NeuCard, NeuInput, NeuSelect, NeuTable, Skeleton, Td, Th, Tr, cx, useToast } from "@/components/neu";
 import { api, ApiError } from "@/lib/api";
 import type { DictKey } from "@/lib/dict.en";
@@ -113,6 +114,8 @@ export default function EconomicsPage() {
           <tbody>{POLICIES.map((k) => policyRow(k, pol[k]))}</tbody>
         </NeuTable>
       </NeuCard>
+
+      <PolicyArms />
 
       <NeuCard>
         <form onSubmit={save} className="flex flex-col gap-4" noValidate>

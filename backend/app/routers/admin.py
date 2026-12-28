@@ -17,7 +17,7 @@ from ..errors import ApiError
 from ..ml.model_store import default_risk_config
 from ..models import Alert, AuditLog, Event, User
 from ..rules import business_rules as br
-from ..services import adaptive, anomalies, dispatch, overview as overview_svc
+from ..services import adaptive, anomalies, dispatch, evidence, faults, overview as overview_svc
 from ..services.alerts import alert_dict
 from ..services.context import Ctx, audit, event_dict, event_label, ledger, now_iso, set_config
 
@@ -47,6 +47,12 @@ class ConfigPatch(BaseModel):
     high_threshold: float | None = Field(default=None, allow_inf_nan=False)
     watch_threshold: float | None = Field(default=None, allow_inf_nan=False)
     recon_tolerance: float | None = Field(default=None, allow_inf_nan=False)
+    alert_cooldown_days: float | None = Field(default=None, allow_inf_nan=False)
+    alert_max_per_agent_day: float | None = Field(default=None, allow_inf_nan=False)
+    eid_fitr_p_early: float | None = Field(default=None, allow_inf_nan=False)
+    eid_fitr_p_late: float | None = Field(default=None, allow_inf_nan=False)
+    eid_adha_p_early: float | None = Field(default=None, allow_inf_nan=False)
+    eid_adha_p_late: float | None = Field(default=None, allow_inf_nan=False)
     dependence_mode: Literal["t_copula", "correlated", "ar1", "independent"] | None = None
     model_choice: Literal["challenger", "reference"] | None = None
     adaptive_mode: Literal["off", "suggest", "auto"] | None = None
@@ -55,6 +61,11 @@ class ConfigPatch(BaseModel):
     buffer_by_tier: dict[str, float] | None = None
     topup_mult_by_tier: dict[str, float] | None = None
     economics: dict | None = None
+
+
+class FaultIn(BaseModel):
+    agent_id: str = Field(max_length=8)
+    kind: Literal["spike_10x", "missing_day", "negative_flow", "zero_flow", "stuck_feed"]
 
 
 class EventIn(BaseModel):
@@ -162,6 +173,74 @@ def detected_events(_: User = Depends(require_admin), db: Session = Depends(get_
     return anomalies.listing(Ctx(db))
 
 
+@router.get("/admin/policy-arms")
+def policy_arms(_: User = Depends(require_admin)):
+    """The project plan's head-to-head on identical demand: agent habit, one fixed BDT threshold for everyone, and our hybrid
+    policy, with a sweep of threshold values and a per-tier breakdown. Offline replay, synthetic data, no ground truth."""
+    return evidence.policy_arms()
+
+
+@router.get("/admin/alert-evidence")
+def alert_evidence(_: User = Depends(require_admin)):
+    """Alert precision, recall and lead time against the stock-outs recorded in the ledger, for the app's alerts and for
+    two simple triggers (agent habit, one fixed threshold), overall, by agent type and by volume tercile. Synthetic data."""
+    return evidence.alert_evidence()
+
+
+@router.get("/admin/fairness")
+def fairness(_: User = Depends(require_admin)):
+    """Forecast error, interval coverage, alert quality and stock-out reduction per agent type; alert quality per volume tercile."""
+    return evidence.fairness()
+
+
+@router.get("/admin/lost-demand")
+def lost_demand(_: User = Depends(require_admin)):
+    """Module M1, evaluated and not adopted: retraining on demand with stock-out losses restored vs the current challenger
+    and an oracle trained on true demand, plus how well each method estimates a stock-out day's demand. Synthetic data."""
+    return evidence.lost_demand()
+
+
+@router.get("/admin/eid-evidence")
+def eid_evidence(_: User = Depends(require_admin)):
+    """Module M4: forecasts before each 2025 Eid (that Eid held out of training) under the true date, a date one day off and
+    50/50 mixes; shortfall against the true demand, cash held, and daily forecast quality near Eid. Synthetic data."""
+    return evidence.eid_scenarios()
+
+
+@router.get("/admin/data-faults")
+def list_faults(_: User = Depends(require_admin)):
+    """Demo data faults currently injected (in memory only; a restart or re-seed clears them)."""
+    ledger.ensure()
+    return dict(items=faults.listing(), kinds=faults.KINDS, lag_days=faults.FAULT_LAG)
+
+
+@router.post("/admin/data-faults", status_code=201)
+def inject_fault(body: FaultIn, user: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Demo only: make one ledger day of an agent bad, to show the data-quality guard. The database is not changed."""
+    ctx = Ctx(db)
+    f = faults.inject(ctx, body.agent_id, body.kind)
+    audit(db, user.username, "data_fault_inject", "agent", f["agent_id"], dict(kind=f["kind"], date=f["date"]))
+    db.commit()
+    return f
+
+
+@router.delete("/admin/data-faults/{agent_id}")
+def clear_fault(agent_id: str, user: User = Depends(require_admin), db: Session = Depends(get_db)):
+    ledger.ensure()
+    if not faults.clear(agent_id):
+        raise ApiError(404, "not_found", "No demo fault for this agent")
+    audit(db, user.username, "data_fault_clear", "agent", agent_id.upper(), {})
+    db.commit()
+    return dict(cleared=agent_id.upper())
+
+
+@router.get("/admin/quality-evidence")
+def quality_evidence(_: User = Depends(require_admin)):
+    """Module M5: faults injected into the ledger, the share the data-quality guard catches, false alarms on clean data,
+    and forecast error with and without the guard. Synthetic data."""
+    return evidence.quality()
+
+
 @router.get("/admin/detection-evidence")
 def detection_evidence(_: User = Depends(require_admin)):
     """Offline shock-injection evaluation of the detector (false-alarm rate, detection rate and delay). Synthetic data."""
@@ -178,14 +257,13 @@ def detected_decide(detected_id: int, action: Literal["accept", "dismiss", "revo
 
 @router.get("/admin/events")
 def list_events(_: User = Depends(require_admin), db: Session = Depends(get_db)):
-    ctx = Ctx(db)
     return [dict(event_dict(e), label=event_label(e.kind))
             for e in db.scalars(select(Event).order_by(Event.id.desc()))]
 
 
 @router.post("/admin/events", status_code=201)
 def create_event(body: EventIn, user: User = Depends(require_admin), db: Session = Depends(get_db)):
-    ctx = Ctx(db)
+    ledger.ensure()                      # the agent table (for target validation) is loaded with the ledger
     if body.end_date < body.start_date:
         raise ApiError(422, "validation_error", "end_date must not be before start_date")
     if (body.end_date - body.start_date).days > 60:

@@ -11,11 +11,14 @@ import { useSim } from "@/lib/session";
 import type { AuditItem, DepMode, EventItem, RulesView } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 
-type Field = { key: string; label: DictKey; pct: boolean };   // pct: stored as a fraction, edited as a percentage
+type Field = { key: string; label: DictKey; pct: boolean; int?: boolean };   // pct: stored as a fraction, edited as a percentage; int: whole numbers only
 const FIELDS: Field[] = [
   { key: "buffer_frac", label: "rules.buffer", pct: true }, { key: "coverage_prob", label: "rules.coverage", pct: true },
   { key: "min_order_frac", label: "rules.min_order", pct: true }, { key: "high_threshold", label: "rules.high", pct: false },
   { key: "watch_threshold", label: "rules.watch", pct: false }, { key: "recon_tolerance", label: "rules.tol", pct: true },
+  { key: "alert_cooldown_days", label: "rules.cooldown", pct: false, int: true }, { key: "alert_max_per_agent_day", label: "rules.max_alerts", pct: false, int: true },
+  { key: "eid_fitr_p_early", label: "rules.eid.fitr_early", pct: true }, { key: "eid_fitr_p_late", label: "rules.eid.fitr_late", pct: true },
+  { key: "eid_adha_p_early", label: "rules.eid.adha_early", pct: true }, { key: "eid_adha_p_late", label: "rules.eid.adha_late", pct: true },
 ];
 
 export default function RulesPage() {
@@ -44,9 +47,10 @@ export default function RulesPage() {
     const e: Record<string, string> = {};
     for (const f of FIELDS) {
       const n = Number(vals[f.key]); const [lo, hi] = bounds(f);
-      if (vals[f.key].trim() === "" || !Number.isFinite(n) || n < lo || n > hi) e[f.key] = t("rules.bounds", { lo: fmt.num(lo, 1), hi: fmt.num(hi, 1) });
+      if (vals[f.key].trim() === "" || !Number.isFinite(n) || n < lo || n > hi || (f.int && !Number.isInteger(n))) e[f.key] = t("rules.bounds", { lo: fmt.num(lo, 1), hi: fmt.num(hi, 1) });
     }
     if (!e.watch_threshold && !e.high_threshold && Number(vals.watch_threshold) >= Number(vals.high_threshold)) e.watch_threshold = t("rules.invalid");
+    for (const w of ["fitr", "adha"]) if (Number(vals[`eid_${w}_p_early`]) + Number(vals[`eid_${w}_p_late`]) > 90) e[`eid_${w}_p_late`] = t("rules.eid.sum");
     return e;
   };
 

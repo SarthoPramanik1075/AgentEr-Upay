@@ -2,7 +2,7 @@
 import { Banknote, Smartphone } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { AlertList } from "@/components/AlertList";
-import { ActionCard, ReconCard, RiskPanel } from "@/components/forecast/parts";
+import { ActionCard, EidBanner, QualityBanner, ReconCard, RiskPanel } from "@/components/forecast/parts";
 import { ErrorState, NeuCard, NeuStat, Skeleton, useToast } from "@/components/neu";
 import { useAgentHero } from "@/components/shell/AgentHero";
 import { api } from "@/lib/api";
@@ -32,6 +32,8 @@ export default function AgentHome() {
 
   return (
     <div className="flex flex-col gap-5">
+      <QualityBanner fc={fc} />
+      <EidBanner fc={fc} />
       <RiskPanel fc={fc} />
       <ActionCard fc={fc} cta={fc.actions[0]?.type === "submit_report" || fc.actions[0]?.type === "verify_report" ? t("nav.report") : t("home.see_forecast")}
         onNavigate={(a) => router.push(a.type === "submit_report" || a.type === "verify_report" ? "/agent/report" : "/agent/forecast")} />

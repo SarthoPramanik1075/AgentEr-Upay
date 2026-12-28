@@ -1,0 +1,301 @@
+{
+ "stamp": "Synthetic data. Faults injected into the ledger the app reads; every 7th night from 1 Mar to 20 Dec 2025, 16 agents.",
+ "period": {
+  "start": "2025-03-01",
+  "end": "2025-12-20",
+  "step_days": 7,
+  "nights": 43
+ },
+ "model": {
+  "choice": "challenger",
+  "version": "2.0.0"
+ },
+ "detection": {
+  "clean": {
+   "trials": 688,
+   "detected": 0,
+   "rate": 0.0,
+   "codes": {}
+  },
+  "missing_day": {
+   "trials": 688,
+   "detected": 688,
+   "rate": 1.0,
+   "codes": {
+    "missing_days": 688
+   }
+  },
+  "negative_flow": {
+   "trials": 688,
+   "detected": 688,
+   "rate": 1.0,
+   "codes": {
+    "impossible": 688
+   }
+  },
+  "unit_error": {
+   "trials": 688,
+   "detected": 677,
+   "rate": 0.984,
+   "codes": {
+    "impossible": 677
+   }
+  },
+  "spike_10x": {
+   "trials": 688,
+   "detected": 587,
+   "rate": 0.8532,
+   "codes": {
+    "impossible": 181,
+    "spike": 587
+   }
+  },
+  "zero_flow": {
+   "trials": 688,
+   "detected": 688,
+   "rate": 1.0,
+   "codes": {
+    "zero_flow": 688
+   }
+  },
+  "stuck_feed": {
+   "trials": 688,
+   "detected": 652,
+   "rate": 0.9477,
+   "codes": {
+    "frozen": 652
+   }
+  },
+  "shift_up_1.6x": {
+   "trials": 688,
+   "detected": 105,
+   "rate": 0.1526,
+   "codes": {
+    "drift": 105
+   }
+  },
+  "shift_down_0.5x": {
+   "trials": 688,
+   "detected": 630,
+   "rate": 0.9157,
+   "codes": {
+    "drift": 607,
+    "spike": 33
+   }
+  },
+  "spike_2x": {
+   "trials": 688,
+   "detected": 3,
+   "rate": 0.0044,
+   "codes": {
+    "spike": 3
+   }
+  }
+ },
+ "forecast_error": {
+  "missing_day": {
+   "baseline_first_design": {
+    "wape": 0.2958,
+    "coverage80": 0.792,
+    "n": 9363
+   },
+   "model_on_faulty_data": {
+    "wape": 0.1669,
+    "coverage80": 0.836,
+    "n": 9363
+   },
+   "guarded": {
+    "wape": 0.1646,
+    "coverage80": 0.848,
+    "n": 9363
+   },
+   "model_on_clean_data": {
+    "wape": 0.1631,
+    "coverage80": 0.853,
+    "n": 9363
+   }
+  },
+  "negative_flow": {
+   "baseline_first_design": {
+    "wape": 0.296,
+    "coverage80": 0.788,
+    "n": 9363
+   },
+   "model_on_faulty_data": {
+    "wape": 0.17,
+    "coverage80": 0.832,
+    "n": 9363
+   },
+   "guarded": {
+    "wape": 0.1643,
+    "coverage80": 0.848,
+    "n": 9363
+   },
+   "model_on_clean_data": {
+    "wape": 0.1631,
+    "coverage80": 0.853,
+    "n": 9363
+   }
+  },
+  "unit_error": {
+   "baseline_first_design": {
+    "wape": 0.2929,
+    "coverage80": 0.795,
+    "n": 9220
+   },
+   "model_on_faulty_data": {
+    "wape": 0.1631,
+    "coverage80": 0.853,
+    "n": 9363
+   },
+   "guarded": {
+    "wape": 0.1642,
+    "coverage80": 0.848,
+    "n": 9363
+   },
+   "model_on_clean_data": {
+    "wape": 0.1631,
+    "coverage80": 0.853,
+    "n": 9363
+   }
+  },
+  "spike_10x": {
+   "baseline_first_design": {
+    "wape": 0.2999,
+    "coverage80": 0.784,
+    "n": 7998
+   },
+   "model_on_faulty_data": {
+    "wape": 0.2183,
+    "coverage80": 0.77,
+    "n": 9363
+   },
+   "guarded": {
+    "wape": 0.1671,
+    "coverage80": 0.842,
+    "n": 9363
+   },
+   "model_on_clean_data": {
+    "wape": 0.1631,
+    "coverage80": 0.853,
+    "n": 9363
+   }
+  },
+  "zero_flow": {
+   "baseline_first_design": {
+    "wape": 0.2948,
+    "coverage80": 0.791,
+    "n": 9363
+   },
+   "model_on_faulty_data": {
+    "wape": 0.1649,
+    "coverage80": 0.847,
+    "n": 9363
+   },
+   "guarded": {
+    "wape": 0.1645,
+    "coverage80": 0.849,
+    "n": 9363
+   },
+   "model_on_clean_data": {
+    "wape": 0.1631,
+    "coverage80": 0.853,
+    "n": 9363
+   }
+  },
+  "stuck_feed": {
+   "baseline_first_design": {
+    "wape": 0.2952,
+    "coverage80": 0.793,
+    "n": 8869
+   },
+   "model_on_faulty_data": {
+    "wape": 0.1656,
+    "coverage80": 0.843,
+    "n": 9363
+   },
+   "guarded": {
+    "wape": 0.1652,
+    "coverage80": 0.842,
+    "n": 9363
+   },
+   "model_on_clean_data": {
+    "wape": 0.1631,
+    "coverage80": 0.853,
+    "n": 9363
+   }
+  },
+  "shift_up_1.6x": {
+   "model_on_faulty_data": {
+    "wape": 0.1829,
+    "coverage80": 0.78,
+    "n": 9363
+   },
+   "guarded": {
+    "wape": 0.1829,
+    "coverage80": 0.8,
+    "n": 9363
+   },
+   "baseline_first_design": {
+    "wape": 0.3155,
+    "coverage80": 0.795,
+    "n": 1407
+   }
+  },
+  "shift_down_0.5x": {
+   "baseline_first_design": {
+    "wape": 0.3474,
+    "coverage80": 0.893,
+    "n": 8570
+   },
+   "model_on_faulty_data": {
+    "wape": 0.2738,
+    "coverage80": 0.635,
+    "n": 9363
+   },
+   "guarded": {
+    "wape": 0.2692,
+    "coverage80": 0.866,
+    "n": 9363
+   }
+  },
+  "spike_2x": {
+   "model_on_faulty_data": {
+    "wape": 0.1655,
+    "coverage80": 0.847,
+    "n": 9363
+   },
+   "guarded": {
+    "wape": 0.1655,
+    "coverage80": 0.847,
+    "n": 9363
+   },
+   "model_on_clean_data": {
+    "wape": 0.1631,
+    "coverage80": 0.853,
+    "n": 9363
+   },
+   "baseline_first_design": {
+    "wape": 0.4504,
+    "coverage80": 0.811,
+    "n": 37
+   }
+  }
+ },
+ "designed_to_catch": [
+  "missing_day",
+  "negative_flow",
+  "unit_error",
+  "spike_10x",
+  "zero_flow",
+  "stuck_feed",
+  "shift_up_1.6x",
+  "shift_down_0.5x"
+ ],
+ "notes": [
+  "guarded = the model on the history with failed days repaired (that weekday's clean median), or with widened ranges on drift. baseline_first_design = the fallback first planned (a same-weekday baseline): it roughly doubled the error, so it is not used.",
+  "spike_2x is inside the range of real demand days (up to 3.5x the 28-day median in clean data) and is not meant to be caught.",
+  "Level shifts are real changes of demand, so the next 7 days are shifted too; only the drift check can see them.",
+  "Forecast error: next 7 days, P50 WAPE and P10-P90 hit rate against the recorded ledger, uncensored days."
+ ]
+}

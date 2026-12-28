@@ -272,7 +272,7 @@ make test                      # macOS / Linux  (cd backend && python -m pytest 
 cd frontend && npm run lint && npm run build     # lint + TypeScript type-check + production build
 ```
 
-The backend suite has **119 tests** (about 4 min) and uses an isolated temporary database:
+The backend suite has **156 tests** (about 2 min) and uses an isolated temporary database:
 - **Auth and role isolation**: all 16 agents log in with their Agent ID and can read only their own data; agent to admin endpoints returns 403; no token returns 401.
 - **No leakage**: no ground-truth or generator column appears in any response outside the admin reveal.
 - **Train/serve consistency**: the serving path produces the same features and quantiles as the supplied code, and `run_forecast` equals the supplied `forecast_agent`; the serving module is byte-identical to the supplied file.
@@ -282,6 +282,9 @@ The backend suite has **119 tests** (about 4 min) and uses an isolated temporary
 - **Adaptive rules**: evidence gates and hard bounds on every adaptation, shrinkage, per-agent precedence over tier and global values, suggest / auto / off, approve and revert, and no use of rows after the simulation date.
 - **Unusual-demand detection**: the CUSUM and jump maths, censored (stock-out) days, an injected shock found and proposed, accept / dismiss / revoke, auto-mode limits, no leakage.
 - **Allocation**: budgets, trip limits, e-float funding cash orders, locks, high-risk protection and infeasible cases; API admin-only, what-if not saved, approve creates orders once.
+- **Evidence and alerts**: the three policies use identical demand and the habit arm reproduces the stored replay; alert-evidence and fairness cover every group and are admin-only; the alert cooldown and daily cap; the lost-demand imputation never falls below the served amount and uses no later days.
+- **Data-quality guard**: every check catches its fault and ignores days outside the 28-day window, repair restores aligned lags with the weekday median, widening keeps the median, and a bad ledger day reaches the forecast as low confidence and the admin as an alert.
+- **Eid scenarios**: shifting moves only that Eid and its holidays, mixing identical scenarios changes nothing, the chances are validated, and only a forecast near an uncertain Eid changes.
 - **Routing**: haversine distance, capacity, day length, priority, deterministic synthetic geography and the API.
 
 To verify by hand, follow [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
@@ -295,7 +298,7 @@ Mock accounts only, no personal data.
 | Admin | `admin` | `admin123` |
 | Agent | Agent ID, e.g. `Agent A01` (also `A01` or `a01`) | `agent` + lowercase id, e.g. `agenta01` |
 
-The login page lists all 16 agents (A01 to A16) as one-click buttons; each lands on that agent's own pages. The simulation clock starts at **2025-09-01**. A five-minute judge walkthrough is in [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md). The full project report is [files/AgentEr_Upay_Project_Report.pdf](files/AgentEr_Upay_Project_Report.pdf).
+The login page lists all 16 agents (A01 to A16) as one-click buttons; each lands on that agent's own pages. The simulation clock starts at **2025-09-01**. A five-minute judge walkthrough is in [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md). The current project report and development plan (v2: the system as built, a gap analysis, the planned modules and the roadmap) is [docs/AgentEr_Upay_Project_Report_and_Development_Plan_v2.pdf](docs/AgentEr_Upay_Project_Report_and_Development_Plan_v2.pdf). The first-delivery report, [files/AgentEr_Upay_Project_Report.pdf](files/AgentEr_Upay_Project_Report.pdf), is kept for reference but predates the retrained model, path dependence, allocation and routing.
 
 ## 13. API reference
 
@@ -318,6 +321,8 @@ JSON, JWT bearer, one error envelope `{"error":{"code","message","details"}}`. A
 | `GET /admin/allocation`, `POST /admin/allocation/solve`, `PUT /admin/allocation/settings`, `POST /admin/allocation/approve` | network-wide optimised plan, what-if and fixed amounts, budgets, approve to orders |
 | `GET /admin/routes`, `PUT /admin/routes/settings`, `GET /admin/routing-evidence` | distributor routes for today's plan, vehicle settings, 200-agent evaluation |
 | `GET /admin/model-evidence` | model comparison, calibration, unseen tests, path dependence (admin; offline, synthetic) |
+| `GET /admin/policy-arms`, `GET /admin/alert-evidence`, `GET /admin/fairness`, `GET /admin/lost-demand`, `GET /admin/quality-evidence`, `GET /admin/eid-evidence` |
+| `GET/POST /admin/data-faults`, `DELETE /admin/data-faults/{id}` | demo only: make one recent ledger day of an agent bad (in memory, never the database) to show the data-quality guard; audit-logged | habit vs fixed threshold vs hybrid on identical demand, alert precision / recall / lead time, the same metrics by agent group (admin; offline, synthetic) |
 | `GET /impact`, `GET /health` | static offline-evaluation JSON (labelled synthetic), health |
 
 The audit log records config changes, orders, cash reports, events, simulation-clock moves and failed logins.
@@ -336,6 +341,9 @@ All live in `backend/app/rules/business_rules.py` and are documented in code.
 - **Unusual demand** (`ml/anomaly.py`): a jump is two consecutive days beyond z = 1.64 and 25% off the median forecast; a shift is a CUSUM (k = 0.75, h = 5) with at least three days. Stock-out days only confirm upward moves. The proposed multiplier is 70% of the gap, because the model's lag features partly adapt by themselves.
 - **Allocation** (`rules/allocation_rules.py`): value of an order = avoided lost margin over 7 days − capital cost − trip cost, from the same Monte Carlo paths as the risk; limits are net cash and net e-float the distributor can send and trips per division; agents at HIGH risk are always served when physically possible (switchable). Placeholder economics from the ROI page.
 - **Routes** (`rules/routing.py`): cost = distance + 2 km per priority-weighted hour, nearest neighbour then 2-opt and or-opt, sweep split by cash limit, lowest-priority stops dropped and reported if the day is too short.
+- **Alert noise control** (configurable): a HIGH or WATCH risk alert is not repeated for the same agent within `alert_cooldown_days` (default 2), and at most `alert_max_per_agent_day` alerts (default 3, most severe first) are raised per agent per day. Report and capital alerts are never held back by the cooldown.
+- **Data-quality guard** (`ml/quality.py`): before each forecast the 28 days the model reads are checked for missing days, negative or impossible values (over 3x capacity), a day over 6x the window median, a flow recorded as 0, a value stuck for 3 days, and drift (the model's 80% range caught under 55% of the last 28 days). A failure marks the forecast **low confidence**, raises a `data_quality` alert, and either replaces the failed days by that weekday's clean median before the model runs, or, on drift, widens the ranges 1.5x around the median. Every forecast records the model version and mode.
+- **Eid date uncertainty** (`ml/scenarios.py`): the admin sets the chance that each Eid falls one day earlier or later (Rules page, at most 90% together). Within 40 days of that Eid the forecast is run once per possible date, the daily distributions are mixed with those chances, and the coverage window takes the longest closure of any date. Forecasts say "Eid may be on X or Y".
 - **Simulation clock.** Valid dates run from 2025-01-28 (28 days of history needed) to 2025-12-31; the reveal overlay needs 7 full days, so its last origin is 2025-12-24.
 
 ## 15. Offline evaluation results
@@ -362,6 +370,79 @@ All figures are on **synthetic data** and reproducible: `python -m scripts.event
 - **Network allocation.** On the two demo dates, against a simple plan within the same limits, the optimised plan costs 17% to 33% less and leaves 28% to 40% less expected unserved demand with fewer trips (7 vs 11 and 4 vs 5 orders). The money is small because the ROI placeholders value a lost transaction at 1% margin; change them on the ROI page and the plan follows. The per-agent rule plan alone would need net cash well above the limit (BDT 208k to 316k against 100k).
 - **Routes.** On a scaled synthetic network of 200 agents (the real data has two per division), the optimiser shortens total distance by 54% (1 vehicle per division), 42% (2) and 29% (4) against visiting agents in id order, and cuts priority-weighted waiting by 58%, 50% and 43%.
 - **Adaptive thresholds** have no counterfactual replay yet: they are explainable and bounded, but their benefit is not proven on this data.
+
+### Baselines, alert quality and fairness
+
+All on **synthetic data**, 16 agents, 1 Sep to 24 Dec 2025. Rebuild with `python -m ml_train.run three_arm` and `python -m scripts.alert_eval` (from `backend/`). Shown on the admin pages **ROI & coverage** and **Model**.
+
+**Three policies on identical demand.** The same replay engine, demand and noticing model for every arm. The fixed threshold is one BDT amount for all agents (30% of the median capacity: 23,000 cash, 19,000 e-float), which is how a simple rule-based tool would work.
+
+| Policy | Stock-out days | Unserved demand (BDT) | Orders |
+|---|---|---|---|
+| Agent habit (order below 30% of own capacity) | 66 | 667,849 | 288 |
+| Fixed BDT threshold | 104 | 960,171 | 510 |
+| **Hybrid** (habit buffer raised by the model's 95% requirement) | **30** | **288,567** | 435 |
+
+A single amount is too high for small rural agents and too low for large urban ones. Over a sweep of 10k to 75k, no fixed threshold matches the hybrid: the best (75k) still has 65 stock-out days and needs 1,173 orders.
+
+**Alert quality.** An event is a stock-out day in the ledger; an alert catches it if it fired in the 7 days before.
+
+| Trigger | Recall | Precision (stock-out within 7 days) | Alert episodes per agent-week |
+|---|---|---|---|
+| System HIGH | 0.94 | **0.29** | 0.86 |
+| System HIGH or WATCH | 0.98 | 0.25 | 1.08 |
+| Agent habit (below 30%) | 0.97 | 0.26 | 1.11 |
+| Fixed BDT threshold | 0.94 | 0.15 | 0.84 |
+
+The honest reading: the system is clearly better than a fixed threshold (almost twice the precision at the same recall), but only slightly better than the habit rule as a pure alarm. Median lead time is 6 days for every trigger, so it does not separate them. The model's value is in **how much** to top up (the hybrid row above), more than in **when** to alert.
+
+**Fairness by agent group.** The Model page shows accuracy (WAPE, 80% interval coverage), alert recall and precision, and stock-outs under habit and hybrid for each tier and each volume tercile. Groups with one or two agents are marked as too small to judge.
+
+### Data-quality guard: injected faults
+
+`python -m scripts.quality_eval` (about 15 minutes): one fault at a time is injected into the ledger the app reads, every 7th night from 1 Mar to 20 Dec, 16 agents (688 agent-nights per fault). Error is the WAPE of the next 7 days' median forecast against the recorded ledger.
+
+| Injected fault | Caught | Model on bad data | **With the guard** | Model on clean data |
+|---|---|---|---|---|
+| A day missing | 100% | 16.7% | **16.5%** | 16.3% |
+| A negative cash-out | 100% | 17.0% | **16.4%** | 16.3% |
+| A balance in the wrong unit (x1000) | 98% | 16.3% | **16.4%** | 16.3% |
+| One day 10x too high | 85% | 21.8% | **16.7%** | 16.3% |
+| Cash-in sent as 0 | 100% | 16.5% | **16.4%** | 16.3% |
+| Feed stuck for 3 days | 95% | 16.6% | **16.5%** | 16.3% |
+| Real demand fall, x0.5 for 3 weeks | 92% | 27.4%, 63% in range | **26.9%, 87% in range** | – |
+| Real demand rise, x1.6 for 3 weeks | 15% | 18.3% | 18.3% | – |
+| One day 2x too high (not designed to catch) | 0.4% | 16.6% | 16.6% | 16.3% |
+
+To see it live, open an agent on the admin side and use **Demo: simulate a data fault**: the forecast turns low-confidence at once and an alert is raised on the next night. No false alarm on 688 clean agent-nights. The missed faults are mostly harmless ones (a 10x day that was a near-zero day, a stuck value at the edge of the window, a zero balance x1000). A rise in demand is seldom flagged because the model's own lags follow it within days. **What changed from the plan:** the plan said to fall back to a same-weekday baseline; measured, that made the error about 29-30%, almost twice the model's, because the model copes with one bad day far better than a simple baseline. So the guard repairs the failed days and keeps the model, which brings the error back to within half a point of clean data.
+
+### Eid date uncertainty
+
+`python -m ml_train.run eid_scenarios` (under a minute). For each 2025 Eid a model is trained with that Eid's weeks left out, and the 14 forecast origins before it are forecast believing the true date, a date one day off, or a 50/50 mix (one forecast per date, mixed day by day). Scored against the true demand; daily figures are for the days within 3 of Eid.
+
+| The forecast believes | Daily error, Fitr / Adha (pinball) | 80% range hit, Fitr / Adha | Recommended cash fell short | Cash held (avg) |
+|---|---|---|---|---|
+| The true date | 0.064 / 0.059 | 55% / 70% | 25% | BDT 37.3k |
+| One day off (early / late) | 0.14 to 0.18 | 34 to 50% | 24 to 28% | BDT 37.4k to 37.7k |
+| **50/50, true date or a neighbour** | **0.079 to 0.094** | **54 to 55% / 69%** | **21 to 26%** | **BDT 42.4k to 43.2k** |
+
+A one-day error makes the daily forecast near Eid 2.5 to 3 times worse and the range misses about half the days. Mixing the possible dates recovers most of that, so dispatch timing around Eid stays right whichever date the moon gives. It does not make the cash recommendation much safer: shortfalls fall by one to two points, bought with about 15% more cash. Even with the true date a quarter of cases fall short, because Eid demand is hard to forecast without having seen that Eid (the held-out Eid error noted above).
+
+### Peer swaps between agents: checked, not built
+
+The plan proposed agent-to-agent swaps (a cash-heavy agent trades cash for e-float with a cash-short neighbour). The data has complementary pairs: in four divisions the market agent gathers cash (e-float stock-outs) while the rural agent runs out of cash. But in the synthetic geography they are 19 to 38 km apart, so no pair is within walking distance and the module would never fire. The distributor-mediated version already exists: the allocation optimiser lets an e-float top-up's collected cash fund cash top-ups elsewhere (`rules/allocation_rules.py`). Worth building only if real agent locations put such pairs within reach, and after checking upay's rules on agent-to-agent transfers.
+
+### Lost-demand correction: tested, not adopted
+
+On a stock-out day the ledger records only what was served. We tested whether that hurts the model (`python -m ml_train.run lost_demand`, about 1 minute; code in `ml_train/censoring.py` and `ml_train/lost_demand.py`). Each stock-out day is replaced by the model's day-ahead forecast *given that demand was at least the served amount*. The history is corrected in date order, with no look-ahead, and the model is retrained with 5 imputed labels per stock-out day. True demand is read only to score.
+
+| Test period, stock-out days | Bias, cash-out | Bias, cash-in | Normal-day WAPE (cash-out) |
+|---|---|---|---|
+| Current model (served) | −15.0% | −15.7% | 16.9% |
+| Retrained on restored demand | −17.0% | −16.3% | 17.0% |
+| Oracle trained on **true** demand | −14.3% | −16.6% | 16.9% |
+
+Even the oracle under-forecasts stock-out days by about 15%: stock-outs happen when demand comes in high, so that part of the gap is a selection effect that no model can forecast. The current model is already at the oracle's level, so the retrained model is **not used**. Estimating a stock-out day's demand: the served amount misses 30% of it, the existing P75 floor used by the ROI replay recovers 88% of the lost demand and the new conditional median 84%, so the P75 floor stays. Only about 5% of days are stock-outs in this data; with more censoring (real data), rerun the stage.
 
 ### ROI and the cost-optimal coverage (replenishment economics)
 
@@ -432,6 +513,7 @@ AgentEr-Upay/
 │  ├─ components/              shell, design system, charts, forecast views
 │  └─ lib/                     api client, i18n, dictionaries (en, bn)
 ├─ docs/DEMO_SCRIPT.md         five-minute judge walkthrough
+├─ docs/AgentEr_Upay_Project_Report_and_Development_Plan_v2.pdf   report and development plan (v2)
 ├─ scripts/                    seed / dev / test PowerShell scripts
 ├─ docker-compose.yml  Makefile  .env.example
 └─ README.md

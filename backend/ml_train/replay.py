@@ -9,6 +9,8 @@ Policies (reorder trigger / order-up-to target, per balance):
   habit      : below 30% of capacity -> up to 65%                       (what agents do today)
   hybrid     : below max(30%, model level) -> up to max(65%, u * level)  (habit buffer raised by the model's requirement)
   model_only : below the model level -> up to u * level                  (just-in-time)
+  threshold  : below one fixed BDT amount for every agent -> up to max(65%, that amount)
+               (the "one threshold fits no one" rule from the project plan; fix_c / fix_e in BDT)
 model level(p, b) = required holding level at coverage p with safety buffer b (b enters linearly: level = q_p + b * capacity).
 """
 from __future__ import annotations
@@ -19,7 +21,7 @@ HABIT_LOW, HABIT_HIGH = 0.30, 0.65
 
 
 def simulate(policy: str, co, ci, working, cap_c, cap_e, cash0, ef0, req_c=None, req_e=None, b0=0.10, p_b=0.10, u=1.0,
-             notice=None, q=1.0):
+             notice=None, q=1.0, fix_c=None, fix_e=None):
     """co, ci: (D, A) imputed demand; working: (D,) bool incl. a lookahead; req_*: (D, A) level at buffer b0 for the chosen coverage.
     notice (D, A) uniform draws and q: an agent only acts on a low balance on days it notices (draw < q). Calibrated so the habit
     policy reproduces the stock-out days actually recorded in the ledger; the SAME draws are used for every policy.
@@ -57,6 +59,10 @@ def simulate(policy: str, co, ci, working, cap_c, cap_e, cash0, ef0, req_c=None,
         if policy == "habit":
             thr_c, thr_e = HABIT_LOW * cap_c, HABIT_LOW * cap_e
             tgt_c, tgt_e = HABIT_HIGH * cap_c, HABIT_HIGH * cap_e
+        elif policy == "threshold":
+            thr_c, thr_e = np.full(A, float(fix_c)), np.full(A, float(fix_e))
+            tgt_c = np.minimum(np.maximum(HABIT_HIGH * cap_c, thr_c), cap_c)
+            tgt_e = np.minimum(np.maximum(HABIT_HIGH * cap_e, thr_e), cap_e)
         else:
             lc = req_c[d] - b0 * cap_c + p_b * cap_c
             le = req_e[d] - b0 * cap_e + p_b * cap_e

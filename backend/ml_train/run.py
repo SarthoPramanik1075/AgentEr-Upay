@@ -17,11 +17,9 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from app import settings  # noqa: E402
-from app.ml import liquidity_forecaster as lf  # noqa: E402
 from app.ml.model_store import get_bundle  # noqa: E402
 from ml_train import conformal, families as fam  # noqa: E402
-from ml_train.data import SEED, load, masks, uncensored  # noqa: E402
+from ml_train.data import load, masks, uncensored  # noqa: E402
 from ml_train.metrics import evaluate_flow  # noqa: E402
 
 OUT = Path(__file__).resolve().parent / "out"
@@ -232,4 +230,7 @@ def print_table(table):
 
 
 if __name__ == "__main__":
-    {"main": stage_main, "unseen": stage_unseen, "paths": stage_paths, "assemble": stage_assemble, "economics": lambda: __import__("ml_train.economics_prep", fromlist=["prepare"]).prepare()}[sys.argv[1]]()
+    {"main": stage_main, "unseen": stage_unseen, "paths": stage_paths, "assemble": stage_assemble, "economics": lambda: __import__("ml_train.economics_prep", fromlist=["prepare"]).prepare(),
+     "three_arm": lambda: __import__("ml_train.three_arm", fromlist=["prepare"]).prepare(),
+     "lost_demand": lambda: __import__("ml_train.lost_demand", fromlist=["prepare"]).prepare(),
+     "eid_scenarios": lambda: __import__("ml_train.eid_scenarios", fromlist=["prepare"]).prepare()}[sys.argv[1]]()

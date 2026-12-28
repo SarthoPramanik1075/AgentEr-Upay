@@ -2,6 +2,10 @@
 import { FlaskConical } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Legend, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AXIS, GRID } from "@/components/charts/common";
+import { AlertQuality, FairnessView } from "@/components/evidence/AlertsAndFairness";
+import { LostDemand } from "@/components/evidence/LostDemand";
+import { EidScenarios } from "@/components/evidence/EidScenarios";
+import { QualityGuard } from "@/components/evidence/QualityGuard";
 import { ErrorState, NeuBadge, NeuCard, NeuTable, Skeleton, Td, Th, Tr, cx } from "@/components/neu";
 import type { DictKey } from "@/lib/dict.en";
 import { useI18n } from "@/lib/i18n";
@@ -132,6 +136,12 @@ export default function ModelEvidencePage() {
           <p className="text-xs text-muted">{t("model.path.est", { n: data.paths.estimate.n_origins, a: fmt.num(data.paths.estimate.rho_day, 2), b: fmt.num(data.paths.estimate.rho_cross, 2) })}</p>
         </NeuCard>
       )}
+
+      <AlertQuality />
+      <FairnessView />
+      <QualityGuard />
+      <EidScenarios />
+      <LostDemand />
 
       <NeuCard className="flex flex-col gap-2">
         <h2 className="text-base font-bold">{t("model.method.title")}</h2>

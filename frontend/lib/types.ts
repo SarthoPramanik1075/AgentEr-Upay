@@ -4,7 +4,7 @@ export type Role = "admin" | "agent";
 export interface User { username: string; role: Role; agent_id: string | null; display_name: string }
 
 export interface SimState {
-  date: string; weekday: string; min_date: string; max_date: string; reveal_max_date: string;
+  date: string; weekday: string; min_date: string; max_date: string; default_date: string; reveal_max_date: string;
   can_advance: boolean; can_reveal: boolean; synthetic_data: boolean;
 }
 
@@ -58,12 +58,29 @@ export interface Forecast {
   events: { id: number; kind: string; multiplier: number; flow: string; start_date: string; end_date: string; note: string | null; label: string }[];
   thresholds: { high: number; watch: number; adapted?: boolean };
   adaptive?: { mode: AdaMode; overrides: Partial<Record<AdaParam, number>> };
-  model: { choice: "challenger" | "reference"; calibrated: boolean; name: string | null };
+  model: { choice: "challenger" | "reference"; calibrated: boolean; name: string | null; version?: string | null; mode?: QualityMode };
+  quality?: Quality;
+  eid?: { which: "fitr" | "adha"; calendar_date: string; scenarios: { date: string; probability: number }[] } | null;
   dependence: { mode: DepMode; available: boolean; risk_independent: DepRisk | null; risk_correlated: DepRisk | null; note: string };
   config: { buffer_frac: number; coverage_prob: number; min_order_frac: number; n_paths: number; surge_multiple: number };
   why?: Why;
   synthetic_data: boolean;
 }
+
+export type QualityMode = "normal" | "degraded";
+export type QualityCode = "missing_days" | "impossible" | "spike" | "zero_flow" | "frozen" | "drift";
+export interface QualityIssue { code: QualityCode; severity: "degraded"; flow: string | null; dates: string[]; label: string; coverage?: number; n?: number; ratio?: number }
+export interface Quality { mode: QualityMode; action: "repaired_days" | "widened_ranges" | null; issues: QualityIssue[]; window_days: number; note: string | null }
+
+export interface QualityErr { wape: number | null; coverage80: number | null; n: number }
+export interface QualityEvidence {
+  detection: Record<string, { trials: number; detected: number; rate: number; codes: Record<string, number> }>;
+  forecast_error: Record<string, { model_on_faulty_data?: QualityErr; guarded?: QualityErr; baseline_first_design?: QualityErr; model_on_clean_data?: QualityErr }>;
+  designed_to_catch: string[];
+}
+
+export interface EidBelief { n: number; shortfall_rate: number; shortfall_bdt_per_case: number; recommended_cash_mean: number; pinball_near_eid: number; coverage80_near_eid: number }
+export interface EidEvidence { events: Record<"fitr" | "adha", { eid_date: string; beliefs: Record<string, EidBelief> }> }
 
 export interface AgentRow {
   rank: number; agent_id: string; division: string; location_type: string; status: Status;
@@ -121,6 +138,8 @@ export interface RulesView {
     buffer_frac: number; coverage_prob: number; min_order_frac: number; high_threshold: number; watch_threshold: number;
     recon_tolerance: number; manual_report_agents: string[]; dependence_mode: DepMode; model_choice: "challenger" | "reference";
     coverage_by_tier: Record<string, number>; buffer_by_tier: Record<string, number>; topup_mult_by_tier: Record<string, number>;
+    alert_cooldown_days: number; alert_max_per_agent_day: number;
+    eid_fitr_p_early: number; eid_fitr_p_late: number; eid_adha_p_early: number; eid_adha_p_late: number;
   };
   config_hash: string; bounds: Record<string, [number, number]>; defaults: Record<string, unknown>;
   model_risk_config: Record<string, number>; note: string;
@@ -261,4 +280,48 @@ export interface EconomicsView {
   sensitivity: { trip_scale: number; multiplier: number; coverage: number; buffer: number; up: number; net_benefit: number; beats_habit: boolean }[];
   optimum_params: Record<string, { coverage: number; buffer: number; up: number }>;
   applied: Record<string, { coverage: number; buffer: number; up: number }>;
+}
+
+/** GET /admin/policy-arms: agent habit vs one fixed BDT threshold vs the hybrid policy, on identical replayed demand. */
+export interface ArmTotals { stockout_days: number; unserved: number; orders: number }
+export interface ArmTier extends ArmTotals { agents: number }
+export interface PolicyArm extends ArmTotals {
+  key: "habit" | "threshold" | "hybrid"; by_tier: Record<string, ArmTier>;
+  cash_threshold?: number; efloat_threshold?: number; coverage?: number; buffer?: number;
+}
+export interface PolicyArms {
+  stamp: string; period: { start: string; end: string; days: number }; agents: string[]; tiers: Record<string, string>;
+  arms: PolicyArm[];
+  threshold_sweep: (ArmTotals & { cash_threshold: number; efloat_threshold: number; by_tier: Record<string, ArmTier> })[];
+  best_threshold_in_sweep: { cash_threshold: number; stockout_days: number; orders: number };
+}
+
+/** GET /admin/alert-evidence and /admin/fairness (offline, synthetic). */
+export interface AlertMetrics {
+  events: number; caught: number; recall: number | null; median_lead_days: number | null; alerts: number;
+  precision_window: number | null; precision_7d: number | null; alert_rate: number; episodes: number;
+  episode_precision_7d: number | null; episodes_per_agent_week: number;
+}
+export interface AlertTrigger { overall: AlertMetrics; by_tier: Record<string, AlertMetrics & { agents: number }>; by_volume: Record<string, AlertMetrics & { agents: number }> }
+export interface AlertEvidence {
+  period: { start: string; end: string; nights: number }; lookback_days: number;
+  triggers: Record<"system_high" | "system_high_or_watch" | "habit_below_30pct" | "fixed_threshold", AlertTrigger>;
+}
+export interface FairnessRow {
+  tier: string; agents: number; small_group: boolean; wape_co: number | null; wape_ci: number | null; wape_co_supplied: number | null;
+  coverage80_co: number | null; coverage80_ci: number | null; alert_recall: number | null; alert_precision_7d: number | null; alert_rate: number;
+  stockout_events: number; stockout_days_habit: number | null; stockout_days_hybrid: number | null; stockout_change_pct: number | null;
+}
+export interface Fairness {
+  by_tier: FairnessRow[];
+  by_volume: { tercile: string; agents: number; alert_recall: number | null; alert_precision_7d: number | null; alert_rate: number; stockout_events: number }[];
+  overall: { alert_recall: number | null; alert_precision_7d: number | null; alert_rate: number }; target_coverage80: number;
+}
+export interface LostDemandScore { n: number; bias: number; wape: number; coverage80: number }
+export interface LostDemandFlow { stockout_days: LostDemandScore; normal_days: LostDemandScore; normal_days_after_stockout: LostDemandScore }
+export interface LostDemandMethod { total_vs_true: number; lost_recovered: number; mae_share: number }
+export interface LostDemand {
+  adopted: boolean;
+  scores: Record<"current_challenger" | "m1_lost_demand" | "oracle_true_demand", { co: LostDemandFlow; ci: LostDemandFlow }>;
+  imputation: Record<"co" | "ci", { days: number } & Record<"served_only" | "p75_floor" | "conditional_median", LostDemandMethod>>;
 }

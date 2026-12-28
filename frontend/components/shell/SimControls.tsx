@@ -32,6 +32,7 @@ export function SimControls() {
         <div className="leading-tight">
           <div className="text-[10px] font-bold uppercase tracking-wide text-muted">{t("sim.clock")}</div>
           <div className="tabular text-sm font-extrabold" aria-live="polite">{fmt.dateLong(sim.date)}</div>
+          <div className="text-[10px] text-muted">{t("sim.replay_note")}</div>
         </div>
       </div>
       <NeuButton variant="primary" onClick={() => run(advance)} disabled={busy || !sim.can_advance} loading={busy} icon={<FastForward size={18} aria-hidden />}>
@@ -44,7 +45,7 @@ export function SimControls() {
         <NeuInput type="date" aria-label={t("sim.jump")} value={shown(target)} min={shown(sim.min_date)} max={shown(sim.max_date)} onChange={(e) => setTarget(toData(e.target.value))} error={err} className="w-44" />
         <NeuButton onClick={doJump} disabled={busy}>{t("sim.go")}</NeuButton>
       </div>
-      <NeuButton onClick={() => run(() => jump("2025-09-01"))} disabled={busy} aria-label={t("sim.reset")} title={t("sim.reset")} className="!px-0"><RotateCcw size={18} aria-hidden /></NeuButton>
+      <NeuButton onClick={() => run(() => jump(sim.default_date))} disabled={busy} aria-label={t("sim.reset", { date: fmt.date(sim.default_date) })} title={t("sim.reset", { date: fmt.date(sim.default_date) })} className="!px-0"><RotateCcw size={18} aria-hidden /></NeuButton>
       {lastPipeline && (
         <p className="w-full text-xs text-muted" role="status">
           {t("sim.pipeline", { date: fmt.dateTiny(lastPipeline.date), rows: lastPipeline.ledger_rows_ingested, reports: lastPipeline.reports_requested, fc: lastPipeline.forecasts_recomputed, alerts: lastPipeline.alerts_created, ms: lastPipeline.elapsed_ms })}
