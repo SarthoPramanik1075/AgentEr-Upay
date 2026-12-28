@@ -220,6 +220,7 @@ All are optional for local use. **No secret values are committed**; copy `.env.e
 | `UPAY_FILES_DIR` | API | Folder holding the dataset and model bundle | `files/` |
 | `UPAY_BUNDLE` | API | Path to the model bundle | `files/liquidity_model_bundle.pkl` |
 | `UPAY_DATA_CSV` | API | Path to the dataset CSV | `files/agent_liquidity_dataset_v2.csv` |
+| `UPAY_LEDGER_SOURCE` | API (seeding, ingest) | `csv` (the synthetic replay) or `jsonl:<directory>` (daily drop files, the shape of a real ledger export) | `csv` |
 | `UPAY_CORS` | API | Comma-separated allowed browser origins | `http://localhost:3000,http://127.0.0.1:3000` |
 | `NEXT_PUBLIC_API_URL` | Web (build time) | URL of the API as seen from the browser. Use the same host name as the web app (`localhost` with `localhost`) so the refresh cookie is sent and a page reload keeps you signed in | `http://localhost:8000` |
 
@@ -308,6 +309,8 @@ The login page lists all 16 agents (A01 to A16) as one-click buttons; each lands
 ## 13. API reference
 
 JSON, JWT bearer, one error envelope `{"error":{"code","message","details"}}`. Agents can read only their own data (enforced in the API). Interactive docs at `/docs`.
+
+**Ledger sources.** All ledger data enters through `app/ledger_source.py`. `CsvReplaySource` reads the synthetic dataset (with ground truth and replayed reports); `JsonlFeedSource` reads `agents.json` plus one `YYYY-MM-DD.jsonl` file per day, one record per agent, with an optional `reported_cash`. Both pass the same validation (required columns, YYYY-MM-DD dates, numeric values, no negative flows or balances, 0/1 stock-out flags, unique agent-day keys, known agents), and `ingest()` appends only days after the last one in the database, never rewriting past rows. `write_jsonl_feed()` exports any batch in the feed layout, so a partner can see the expected format. A real feed has no ground truth, so the Demo-reveal overlay stays empty for it.
 
 **Operations.** `GET /health` (liveness, model and cache info), `GET /ready` (503 until the database answers and the model and ledger are loaded), `GET /metrics` (Prometheus text: requests and latency per route template, forecast cache hits and size, requests in flight). Every response carries `X-Request-ID` (a safe incoming value is kept), and the same id appears in every log line for that request.
 
