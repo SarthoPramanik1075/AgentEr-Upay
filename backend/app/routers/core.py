@@ -6,8 +6,9 @@ from datetime import date as Date
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, Request, Response
+from fastapi.responses import JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from .. import settings
@@ -15,11 +16,13 @@ from ..auth import (create_token, current_user, issue_refresh, login_limiter, re
                     rotate_refresh, user_public, verify_password)
 from ..db import get_db
 from ..errors import ApiError
+from ..ml import model_store
 from ..ml.model_store import bundle_info, challenger_available, effective_model
+from ..observability import metrics
 from ..models import User
 from ..seeding import demo_password
 from ..services import forecasts, sim
-from ..services.context import Ctx, audit
+from ..services.context import Ctx, audit, ledger
 
 router = APIRouter()
 _IMPACT = Path(__file__).resolve().parents[1] / "data" / "impact.json"
@@ -113,6 +116,36 @@ def health(db: Session = Depends(get_db)):
                 models=dict(chosen=chosen, active=active, challenger_available=challenger_available(),
                             fallback=chosen != active),
                 synthetic_data=True)
+
+
+@router.get("/ready", tags=["system"])
+def ready(db: Session = Depends(get_db)):
+    """Readiness for a load balancer: 200 only when the database answers and the model and ledger are loaded."""
+    checks = {}
+    try:
+        db.execute(text("select 1"))
+        checks["database"] = True
+    except Exception:
+        checks["database"] = False
+    checks["model"] = model_store._bundle is not None
+    checks["ledger"] = bool(ledger.frames)
+    ok = all(checks.values())
+    body = dict(ready=ok, checks=checks)
+    if ok:
+        chosen = Ctx(db).rules["model_choice"]
+        body["model"] = dict(chosen=chosen, active=effective_model(chosen), version=bundle_info().get("version"))
+    return JSONResponse(body, status_code=200 if ok else 503)
+
+
+@router.get("/metrics", tags=["system"], response_class=PlainTextResponse)
+def prometheus_metrics():
+    """Prometheus text format: request counts and latency per route template, forecast cache, in-flight requests."""
+    extra = ["# HELP upay_forecast_cache_total Forecast cache lookups by result.", "# TYPE upay_forecast_cache_total counter",
+             f'upay_forecast_cache_total{{result="hit"}} {forecasts.STATS["hits"]}',
+             f'upay_forecast_cache_total{{result="miss"}} {forecasts.STATS["misses"]}',
+             "# HELP upay_forecast_cache_entries Forecasts held in the cache.", "# TYPE upay_forecast_cache_entries gauge",
+             f"upay_forecast_cache_entries {len(forecasts._cache)}"]
+    return PlainTextResponse(metrics.render(extra), media_type="text/plain; version=0.0.4")
 
 
 @router.get("/impact", tags=["impact"])

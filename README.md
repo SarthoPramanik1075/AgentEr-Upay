@@ -214,6 +214,7 @@ All are optional for local use. **No secret values are committed**; copy `.env.e
 | `UPAY_ADMIN_PASSWORD` | API (seeding) | Admin password written when the database is first seeded; needed outside demo mode | `admin123` |
 | `UPAY_ACCESS_TTL_MINUTES` / `UPAY_REFRESH_TTL_DAYS` | API | Lifetime of the bearer access token and of the refresh cookie | `15` / `7` |
 | `UPAY_COOKIE_SECURE` | API | Mark the refresh cookie `Secure` (set `true` behind HTTPS) | `false` |
+| `UPAY_LOG_FORMAT` / `UPAY_LOG_LEVEL` | API | `json` writes one JSON object per log line (with `request_id`, route, status, duration); `text` is readable locally | `text` / `INFO` |
 | `UPAY_DB_URL` | API | SQLAlchemy database URL | `sqlite:///backend/var/upay.db` |
 | `UPAY_VAR_DIR` | API | Folder for the SQLite file | `backend/var` |
 | `UPAY_FILES_DIR` | API | Folder holding the dataset and model bundle | `files/` |
@@ -307,6 +308,8 @@ The login page lists all 16 agents (A01 to A16) as one-click buttons; each lands
 ## 13. API reference
 
 JSON, JWT bearer, one error envelope `{"error":{"code","message","details"}}`. Agents can read only their own data (enforced in the API). Interactive docs at `/docs`.
+
+**Operations.** `GET /health` (liveness, model and cache info), `GET /ready` (503 until the database answers and the model and ledger are loaded), `GET /metrics` (Prometheus text: requests and latency per route template, forecast cache hits and size, requests in flight). Every response carries `X-Request-ID` (a safe incoming value is kept), and the same id appears in every log line for that request.
 
 **Sessions.** `POST /auth/login` returns a 15-minute access token (kept in memory by the web app, never in localStorage) and sets an httpOnly, `SameSite=Lax` refresh cookie scoped to `/auth`. `POST /auth/refresh` swaps the cookie for a new access token and rotates the cookie; presenting an already-used cookie revokes all of that user's sessions. `POST /auth/logout` revokes the cookie. Five failed sign-ins for one username from one client within five minutes return `429` with `retry_after` (in-memory counter, one API process).
 

@@ -9,10 +9,12 @@ from . import settings
 from .db import Base, engine
 from .errors import install_handlers
 from .ml.model_store import get_bundle
+from .observability import ObservabilityMiddleware, configure_logging
 from .routers import allocation, economics, admin, agents, core
 from .seeding import seed
 from .services.context import ledger
 
+configure_logging()
 log = logging.getLogger("upay")
 
 
@@ -35,7 +37,8 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="AgentEr Upay API", version="1.0.0", lifespan=lifespan,
               description="Liquidity forecasting for upay MFS agents. SYNTHETIC DATA PROTOTYPE. Recommendations only.")
 app.add_middleware(CORSMiddleware, allow_origins=settings.CORS_ORIGINS, allow_credentials=True,
-                   allow_methods=["*"], allow_headers=["*"])
+                   allow_methods=["*"], allow_headers=["*"], expose_headers=["X-Request-ID"])
+app.add_middleware(ObservabilityMiddleware)           # outermost: ids and timings include CORS and error handling
 install_handlers(app)
 app.include_router(core.router)
 app.include_router(agents.router)
