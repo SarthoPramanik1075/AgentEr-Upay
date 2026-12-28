@@ -1,12 +1,16 @@
 """Auth, session, sim clock, health, impact."""
 from __future__ import annotations
 
+import asyncio
 import json
+import time
 from datetime import date as Date
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, Request, Response
-from fastapi.responses import JSONResponse, PlainTextResponse
+import jwt
+from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import JSONResponse, PlainTextResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
@@ -14,7 +18,7 @@ from sqlalchemy.orm import Session
 from .. import settings
 from ..auth import (create_token, current_user, issue_refresh, login_limiter, require_admin, revoke_refresh,
                     rotate_refresh, user_public, verify_password)
-from ..db import get_db
+from ..db import SessionLocal, get_db
 from ..errors import ApiError
 from ..ml import model_store
 from ..ml.model_store import bundle_info, challenger_available, effective_model
@@ -23,6 +27,7 @@ from ..models import PipelineRun, User
 from ..seeding import demo_password
 from ..worker import job_dict
 from ..services import forecasts, sim
+from ..services.bus import bus
 from ..services.context import Ctx, audit, ledger
 
 router = APIRouter()
@@ -106,6 +111,84 @@ def sim_advance(user: User = Depends(require_admin), db: Session = Depends(get_d
 @router.post("/sim/jump", tags=["sim"])
 def sim_jump(body: JumpIn, user: User = Depends(require_admin), db: Session = Depends(get_db)):
     return sim.jump(db, user.username, body.date)
+
+
+def _stream_auth(request: Request) -> tuple[str, float]:
+    """Bearer check for the stream, with a short-lived session (a dependency session would stay open for the whole
+    stream). Returns (role, token expiry as a UNIX time)."""
+    h = request.headers.get("authorization", "")
+    if not h.lower().startswith("bearer "):
+        raise ApiError(401, "unauthorized", "Authentication required")
+    try:
+        payload = jwt.decode(h[7:], settings.JWT_SECRET, algorithms=[settings.JWT_ALG])
+    except jwt.PyJWTError:
+        raise ApiError(401, "unauthorized", "Invalid or expired token")
+    if payload.get("typ") != "access":
+        raise ApiError(401, "unauthorized", "Invalid or expired token")
+    with SessionLocal() as db:
+        if db.scalar(select(User).where(User.username == payload.get("sub"))) is None:
+            raise ApiError(401, "unauthorized", "Unknown user")
+    return payload.get("role", "agent"), float(payload["exp"])
+
+
+def _clock_now() -> dict:
+    with SessionLocal() as db:
+        return sim.state(Ctx(db))
+
+
+def _sse(kind: str, data: dict) -> str:
+    return f"event: {kind}\ndata: {json.dumps(data, default=str)}\n\n"
+
+
+STREAM_DB_CHECK_S = 5.0
+STREAM_HEARTBEAT_S = 15.0
+
+
+@router.get("/sim/stream", tags=["sim"])
+async def sim_stream(request: Request, max_events: int | None = Query(None, ge=1, le=100)):
+    """Server-sent events replacing the 4-second /sim/state poll. Events: `sim` (clock state, sent on connect and on
+    every move), `pipeline` (a nightly run finished or failed), `expired` (the access token ran out: reconnect with a
+    new one). Comment lines keep proxies from closing an idle stream. `max_events` ends the stream early (for tools
+    and tests)."""
+    role, exp = await run_in_threadpool(_stream_auth, request)
+
+    async def events():
+        sent, seen = 0, bus.version
+        st = await run_in_threadpool(_clock_now)
+        last_date, last_db, last_beat = st["date"], time.monotonic(), time.monotonic()
+        yield _sse("sim", st)
+        sent += 1
+        while not (max_events and sent >= max_events):
+            if await request.is_disconnected():
+                return
+            if time.time() >= exp:
+                yield _sse("expired", {})
+                return
+            for v, kind, data in bus.since(seen):
+                seen = v
+                if kind == "sim":
+                    last_date = data["date"]
+                elif kind == "pipeline" and role != "admin":
+                    data = {k: data[k] for k in ("id", "date", "status")}
+                yield _sse(kind, data)
+                sent += 1
+                if max_events and sent >= max_events:
+                    return
+            now = time.monotonic()
+            if now - last_db >= STREAM_DB_CHECK_S:          # a move made by another API process
+                last_db = now
+                st = await run_in_threadpool(_clock_now)
+                if st["date"] != last_date:
+                    last_date = st["date"]
+                    yield _sse("sim", st)
+                    sent += 1
+            if now - last_beat >= STREAM_HEARTBEAT_S:
+                last_beat = now
+                yield ": ping\n\n"
+            await asyncio.sleep(0.25)
+
+    return StreamingResponse(events(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
 
 @router.get("/sim/jobs", tags=["sim"])

@@ -21,6 +21,7 @@ from sqlalchemy import select
 
 from .db import SessionLocal
 from .models import PipelineRun
+from .services.bus import bus
 from .services.context import Ctx, now_iso
 
 log = logging.getLogger("upay.worker")
@@ -150,6 +151,9 @@ class PipelineWorker:
                     job.status = "queued"           # shutting down: leave it for the next start
                     db.commit()
                     break
+        if job.status in ("done", "failed"):
+            bus.publish("pipeline", {k: getattr(job, k) for k in ("id", "date", "trigger", "status", "attempts", "error")}
+                        | {"result": json.loads(job.result) if job.result else None})
         with self._cond:
             self._cond.notify_all()
 

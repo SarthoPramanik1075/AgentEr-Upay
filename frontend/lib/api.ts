@@ -65,3 +65,41 @@ export async function api<T>(path: string, opts: Opts = {}): Promise<T> {
   }
   return data as T;
 }
+
+/** Read a server-sent-events stream with fetch (EventSource cannot send the bearer token). Calls `onEvent` for every
+ *  event and resolves with the number of events when the server ends the stream. A 401 is retried once after a
+ *  session refresh; other failures reject. */
+export async function streamEvents(path: string, onEvent: (kind: string, data: unknown) => void, signal: AbortSignal): Promise<number> {
+  const open = () => {
+    const headers: Record<string, string> = { Accept: "text/event-stream" };
+    const token = tokenStore.get();
+    if (token) headers.Authorization = `Bearer ${token}`;
+    return fetch(`${API_URL}${path}`, { headers, signal, cache: "no-store", credentials: "include" });
+  };
+  let res: Response;
+  try {
+    res = await open();
+    if (res.status === 401 && await refreshSession()) res = await open();
+  } catch (e) {
+    if ((e as Error).name === "AbortError") throw e;
+    throw new ApiError(0, "network_error", "Cannot reach the server");
+  }
+  if (!res.ok || !res.body) throw new ApiError(res.status, res.status === 401 ? "unauthorized" : "stream_error", res.statusText);
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buf = "", count = 0;
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) return count;
+    buf += value;
+    let cut: number;
+    while ((cut = buf.indexOf("\n\n")) >= 0) {
+      const block = buf.slice(0, cut); buf = buf.slice(cut + 2);
+      let kind = "message"; const data: string[] = [];
+      for (const line of block.split("\n")) {
+        if (line.startsWith("event: ")) kind = line.slice(7);
+        else if (line.startsWith("data: ")) data.push(line.slice(6));
+      }
+      if (data.length) { count++; onEvent(kind, JSON.parse(data.join("\n"))); }
+    }
+  }
+}

@@ -10,6 +10,7 @@ from .. import settings
 from ..errors import ApiError
 from . import adaptive, anomalies
 from .alerts import raise_alerts
+from .bus import bus
 from .context import Ctx, audit, ledger, set_config
 
 MIN_D = date.fromisoformat(settings.SIM_MIN_DATE)
@@ -44,6 +45,7 @@ def _move(db: Session, actor: str, target: date, action: str) -> dict:
     ctx._reports.clear()
     audit(db, actor, action, "sim_clock", None, {"from": prev.isoformat(), "to": target.isoformat()})
     db.commit()
+    bus.publish("sim", state(ctx))
     from ..worker import worker
     job_id = worker.enqueue(db, target, action, actor)
     # The background worker runs the pipeline; the request waits a bounded time so the demo still gets the result in

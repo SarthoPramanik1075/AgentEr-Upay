@@ -1,6 +1,6 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { api, ApiError, refreshSession, tokenStore } from "./api";
+import { api, ApiError, refreshSession, streamEvents, tokenStore } from "./api";
 import type { PipelineJob, PipelineStep, SimState, User } from "./types";
 
 /* ---------------------------------- auth ---------------------------------- */
@@ -45,13 +45,38 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     })();
   }, []);
 
-  // keep the sim date in sync across tabs/devices (admin advances, agent screen follows)
+  // keep the sim date in sync across tabs/devices (admin advances, agent screen follows): server-sent events from
+  // /sim/stream, with the old 4-second poll only while the stream is down
   useEffect(() => {
     if (!user) { setSim(null); simDate.current = null; return; }
-    refresh();
-    const id = setInterval(refresh, 4000);
-    return () => clearInterval(id);
-  }, [user, refresh]);
+    const ctrl = new AbortController();
+    let poll: ReturnType<typeof setInterval> | undefined;
+    const startPoll = () => { if (!poll) { refresh(); poll = setInterval(refresh, 4000); } };
+    const stopPoll = () => { if (poll) { clearInterval(poll); poll = undefined; } };
+    const onEvent = (kind: string, data: unknown) => {
+      stopPoll();
+      if (kind === "sim") applySim(data as SimState);
+      else if (kind === "pipeline") {
+        const job = data as PipelineJob;
+        if (job.status === "done") { if (job.result) setLastPipeline(job.result); setVersion((v) => v + 1); }
+      } else if (kind === "expired") void refreshSession();
+    };
+    (async () => {
+      let failures = 0;
+      while (!ctrl.signal.aborted) {
+        try {
+          failures = (await streamEvents("/sim/stream", onEvent, ctrl.signal)) > 0 ? 0 : failures + 1;
+        } catch (e) {
+          if (ctrl.signal.aborted) return;
+          if (e instanceof ApiError && e.status === 401) { setUser(null); return; }
+          failures += 1;
+        }
+        if (failures >= 2) startPoll();
+        await new Promise((res) => setTimeout(res, Math.min(30000, 500 * 2 ** failures)));
+      }
+    })();
+    return () => { ctrl.abort(); stopPoll(); };
+  }, [user, refresh, applySim]);
 
   const login = useCallback(async (username: string, password: string) => {
     const r = await api<{ access_token: string; user: User }>("/auth/login", { method: "POST", body: { username, password } });
