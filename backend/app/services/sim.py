@@ -44,8 +44,17 @@ def _move(db: Session, actor: str, target: date, action: str) -> dict:
     ctx._reports.clear()
     audit(db, actor, action, "sim_clock", None, {"from": prev.isoformat(), "to": target.isoformat()})
     db.commit()
-    steps = run_pipeline(ctx, target)
-    return dict(state=state(ctx), pipeline=steps)
+    from ..worker import worker
+    job_id = worker.enqueue(db, target, action, actor)
+    # The background worker runs the pipeline; the request waits a bounded time so the demo still gets the result in
+    # the same response. If it takes longer, the client follows the job at GET /sim/jobs/{id}.
+    job = worker.wait(job_id, settings.PIPELINE_WAIT_S) if worker.running else worker.run_inline(db, job_id)
+    job = job or worker.get(job_id)
+    return dict(state=state(ctx), pipeline=job["result"] if job["status"] == "done" else None, job=_job_public(job))
+
+
+def _job_public(job: dict) -> dict:
+    return {k: job[k] for k in ("id", "date", "trigger", "status", "attempts", "error", "created_at", "finished_at")}
 
 
 def advance(db: Session, actor: str) -> dict:

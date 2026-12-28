@@ -181,6 +181,10 @@ export interface Impact {
 
 export interface ApiErrorBody { error: { code: string; message: string; details?: unknown } }
 export interface PipelineStep { date: string; ledger_rows_ingested: number; reports_requested: number; forecasts_recomputed: number; alerts_created: number; elapsed_ms: number }
+export interface PipelineJob {
+  id: number; date: string; trigger: string; status: "queued" | "running" | "done" | "failed"; attempts: number;
+  error: string | null; created_at: string; finished_at: string | null; result?: PipelineStep | null;
+}
 
 export interface FlowMetrics { n: number; wape: number; pinball: number; coverage80: number; coverage50: number; width80: number }
 export type FamilyMetrics = { co: FlowMetrics; ci: FlowMetrics };

@@ -198,3 +198,21 @@ class RefreshToken(Base):
     revoked_at = Column(String(32), nullable=True)
     created_at = Column(String(32), nullable=False)
     __table_args__ = (Index("ix_refresh_user", "username"),)
+
+
+class PipelineRun(Base):
+    """One run of the nightly pipeline, executed by the background worker (app/worker.py). Jobs survive a restart:
+    queued or interrupted runs are picked up again at startup."""
+    __tablename__ = "pipeline_runs"
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    date = Column(String(10), nullable=False)          # the clock date the pipeline runs for
+    trigger = Column(String(16), nullable=False)       # advance | jump | schedule | manual
+    actor = Column(String(32), nullable=False)
+    status = Column(String(10), nullable=False)        # queued | running | done | failed
+    attempts = Column(Integer, nullable=False, default=0)
+    result = Column(Text, nullable=True)               # JSON pipeline summary
+    error = Column(Text, nullable=True)
+    created_at = Column(String(32), nullable=False)
+    started_at = Column(String(32), nullable=True)
+    finished_at = Column(String(32), nullable=True)
+    __table_args__ = (Index("ix_pipeline_status", "status", "id"),)

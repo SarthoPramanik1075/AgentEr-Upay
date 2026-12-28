@@ -19,8 +19,9 @@ from ..errors import ApiError
 from ..ml import model_store
 from ..ml.model_store import bundle_info, challenger_available, effective_model
 from ..observability import metrics
-from ..models import User
+from ..models import PipelineRun, User
 from ..seeding import demo_password
+from ..worker import job_dict
 from ..services import forecasts, sim
 from ..services.context import Ctx, audit, ledger
 
@@ -105,6 +106,21 @@ def sim_advance(user: User = Depends(require_admin), db: Session = Depends(get_d
 @router.post("/sim/jump", tags=["sim"])
 def sim_jump(body: JumpIn, user: User = Depends(require_admin), db: Session = Depends(get_db)):
     return sim.jump(db, user.username, body.date)
+
+
+@router.get("/sim/jobs", tags=["sim"])
+def sim_jobs(limit: int = 20, _: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Recent nightly-pipeline runs, newest first, with status, attempts and errors."""
+    rows = db.scalars(select(PipelineRun).order_by(PipelineRun.id.desc()).limit(max(1, min(limit, 200))))
+    return [job_dict(j) for j in rows]
+
+
+@router.get("/sim/jobs/{job_id}", tags=["sim"])
+def sim_job(job_id: int, _: User = Depends(require_admin), db: Session = Depends(get_db)):
+    j = db.get(PipelineRun, job_id)
+    if j is None:
+        raise ApiError(404, "not_found", f"No pipeline run {job_id}")
+    return job_dict(j)
 
 
 @router.get("/health", tags=["system"])

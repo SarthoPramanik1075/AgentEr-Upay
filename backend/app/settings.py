@@ -47,5 +47,7 @@ SIM_MAX_DATE = "2025-12-31"
 SIM_DEFAULT_DATE = "2025-09-01"
 REVEAL_MAX_DATE = "2025-12-24"   # last origin with a full 7-day outcome overlay
 
+PIPELINE_WAIT_S = float(os.getenv("UPAY_PIPELINE_WAIT_S", "15"))   # how long /sim/advance waits for the worker
+
 HISTORY_DAYS = 60                # days of ledger history passed to the serving path
 FORECAST_CACHE_SIZE = 2048

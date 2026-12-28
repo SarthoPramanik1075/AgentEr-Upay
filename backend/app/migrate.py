@@ -20,7 +20,7 @@ from .db import Base, engine as default_engine
 
 log = logging.getLogger("upay.migrate")
 BASELINE = "0001"
-_LATER_TABLES = {"refresh_tokens"}               # created by revisions after the baseline
+_LATER_TABLES = {"refresh_tokens", "pipeline_runs"}    # created by revisions after the baseline
 
 
 def _config() -> Config:

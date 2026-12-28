@@ -1,7 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { api, ApiError, refreshSession, tokenStore } from "./api";
-import type { PipelineStep, SimState, User } from "./types";
+import type { PipelineJob, PipelineStep, SimState, User } from "./types";
 
 /* ---------------------------------- auth ---------------------------------- */
 interface AuthCtx {
@@ -67,8 +67,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const run = useCallback(async (path: string, body?: unknown) => {
     setBusy(true);
     try {
-      const r = await api<{ state: SimState; pipeline: PipelineStep }>(path, { method: "POST", body });
-      applySim(r.state); setLastPipeline(r.pipeline); setVersion((v) => v + 1);
+      const r = await api<{ state: SimState; pipeline: PipelineStep | null; job: PipelineJob }>(path, { method: "POST", body });
+      applySim(r.state);
+      // The nightly pipeline runs in the API's background worker. Usually it finishes inside the request; when it
+      // takes longer, follow the job until it is done so the pages refresh with tonight's forecasts and alerts.
+      let job = r.job, pipeline = r.pipeline;
+      while (!pipeline && (job.status === "queued" || job.status === "running")) {
+        await new Promise((res) => setTimeout(res, 1000));
+        job = await api<PipelineJob>(`/sim/jobs/${job.id}`);
+        pipeline = job.result ?? null;
+      }
+      setLastPipeline(pipeline); setVersion((v) => v + 1);
+      if (job.status === "failed") throw new ApiError(500, "pipeline_failed", job.error || "Nightly pipeline failed");
     } finally { setBusy(false); }
   }, [applySim]);
   const advance = useCallback(() => run("/sim/advance"), [run]);

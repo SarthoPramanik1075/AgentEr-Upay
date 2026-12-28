@@ -32,13 +32,13 @@ def test_models_match_migrations(client):
 
 def test_pre_migration_database_is_stamped_and_upgraded(tmp_path):
     eng = _sqlite(tmp_path)
-    legacy = [t for n, t in Base.metadata.tables.items() if n != "refresh_tokens"]
+    legacy = [t for n, t in Base.metadata.tables.items() if n not in migrate._LATER_TABLES]
     Base.metadata.create_all(eng, tables=legacy)                         # what create_all built before Phase 3
     with eng.begin() as c:
         c.execute(text("insert into config (key, value) values ('sim_date', '\"2025-09-01\"')"))
     res = migrate.upgrade_db(eng)
     assert res["stamped"] is True and res["after"] == migrate.head()
-    assert "refresh_tokens" in inspect(eng).get_table_names()
+    assert migrate._LATER_TABLES <= set(inspect(eng).get_table_names())
     with eng.connect() as c:                                             # data survives
         assert c.execute(text("select value from config where key='sim_date'")).scalar() == '"2025-09-01"'
 

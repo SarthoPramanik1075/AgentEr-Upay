@@ -13,6 +13,7 @@ from .routers import allocation, economics, admin, agents, core
 from .migrate import upgrade_db
 from .seeding import is_seeded, seed
 from .services.context import ledger
+from .worker import worker
 
 configure_logging()
 log = logging.getLogger("upay")
@@ -34,7 +35,11 @@ async def lifespan(_: FastAPI):
         log.warning("Database has no ledger data and UPAY_AUTO_SEED is off: run python scripts/seed.py (/ready stays 503)")
     get_bundle()                            # load the model bundle once
     ledger.load()                           # immutable ledger cache (safe columns only)
-    yield
+    worker.start()                          # nightly pipeline runs here, not inside requests
+    try:
+        yield
+    finally:
+        worker.stop()
 
 
 app = FastAPI(title="AgentEr Upay API", version="1.0.0", lifespan=lifespan,
