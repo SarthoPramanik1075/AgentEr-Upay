@@ -1,6 +1,6 @@
 "use client";
 import { Scale } from "lucide-react";
-import { NeuCard, NeuTable, Skeleton, Td, Th, Tr, cx } from "@/components/neu";
+import { ErrorState, NeuCard, NeuTable, Skeleton, Td, Th, Tr, cx } from "@/components/neu";
 import type { DictKey } from "@/lib/dict.en";
 import { useI18n } from "@/lib/i18n";
 import type { PolicyArm, PolicyArms as PolicyArmsData } from "@/lib/types";
@@ -11,7 +11,8 @@ const TIERS = ["garment_urban", "market_urban", "remittance_urban", "university_
 /** The project plan's head-to-head: agent habit vs one fixed BDT threshold for everyone vs our hybrid, on identical demand. */
 export function PolicyArms() {
   const { t, fmt } = useI18n();
-  const { data } = useApi<PolicyArmsData>("/admin/policy-arms", { live: false });
+  const { data, error, reload } = useApi<PolicyArmsData>("/admin/policy-arms", { live: false });
+  if (error) return <ErrorState message={error.message} onRetry={reload} />;
   if (!data) return <Skeleton className="h-64" />;
 
   const arm = (k: PolicyArm["key"]) => data.arms.find((a) => a.key === k)!;

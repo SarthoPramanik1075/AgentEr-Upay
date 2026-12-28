@@ -1,6 +1,6 @@
 "use client";
 import { BellRing, Users } from "lucide-react";
-import { NeuBadge, NeuCard, NeuTable, Skeleton, Td, Th, Tr, cx } from "@/components/neu";
+import { ErrorState, NeuBadge, NeuCard, NeuTable, Skeleton, Td, Th, Tr, cx } from "@/components/neu";
 import type { DictKey } from "@/lib/dict.en";
 import { useI18n } from "@/lib/i18n";
 import type { AlertEvidence, Fairness } from "@/lib/types";
@@ -11,7 +11,8 @@ const TRIGGERS = ["system_high", "system_high_or_watch", "habit_below_30pct", "f
 /** Alert precision / recall against recorded stock-outs, compared with two simple triggers. Offline, synthetic. */
 export function AlertQuality() {
   const { t, fmt } = useI18n();
-  const { data } = useApi<AlertEvidence>("/admin/alert-evidence", { live: false });
+  const { data, error, reload } = useApi<AlertEvidence>("/admin/alert-evidence", { live: false });
+  if (error) return <ErrorState message={error.message} onRetry={reload} />;
   if (!data) return <Skeleton className="h-56" />;
   const p = (x: number | null) => (x == null ? "–" : fmt.pct(x * 100, 0));
   return (
@@ -45,7 +46,8 @@ export function AlertQuality() {
 /** Error, calibration, alert quality and stock-out change per agent type, and alert quality per volume tercile. */
 export function FairnessView() {
   const { t, fmt } = useI18n();
-  const { data } = useApi<Fairness>("/admin/fairness", { live: false });
+  const { data, error, reload } = useApi<Fairness>("/admin/fairness", { live: false });
+  if (error) return <ErrorState message={error.message} onRetry={reload} />;
   if (!data) return <Skeleton className="h-64" />;
   const p = (x: number | null, d = 0) => (x == null ? "–" : fmt.pct(x * 100, d));
   const covTone = (x: number | null) => (x == null ? "" : Math.abs(x - data.target_coverage80) <= 0.05 ? "text-ok" : "text-watch");

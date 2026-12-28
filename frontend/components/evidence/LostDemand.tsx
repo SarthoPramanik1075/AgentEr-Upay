@@ -1,6 +1,6 @@
 "use client";
 import { FlaskConical } from "lucide-react";
-import { NeuBadge, NeuCard, NeuTable, Skeleton, Td, Th, Tr, cx } from "@/components/neu";
+import { ErrorState, NeuBadge, NeuCard, NeuTable, Skeleton, Td, Th, Tr, cx } from "@/components/neu";
 import type { DictKey } from "@/lib/dict.en";
 import { useI18n } from "@/lib/i18n";
 import type { LostDemand as LostDemandData } from "@/lib/types";
@@ -12,7 +12,8 @@ const METHODS = ["served_only", "p75_floor", "conditional_median"] as const;
 /** Module M1 (lost-demand correction): tested against an oracle on true demand and not adopted. Offline, synthetic. */
 export function LostDemand() {
   const { t, fmt } = useI18n();
-  const { data } = useApi<LostDemandData>("/admin/lost-demand", { live: false });
+  const { data, error, reload } = useApi<LostDemandData>("/admin/lost-demand", { live: false });
+  if (error) return <ErrorState message={error.message} onRetry={reload} />;
   if (!data) return <Skeleton className="h-64" />;
   const sp = (x: number) => `${x > 0 ? "+" : x < 0 ? "−" : ""}${fmt.pct(Math.abs(x) * 100, 1)}`;
   const p = (x: number, d = 0) => fmt.pct(x * 100, d);
