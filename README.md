@@ -215,7 +215,9 @@ All are optional for local use. **No secret values are committed**; copy `.env.e
 | `UPAY_ACCESS_TTL_MINUTES` / `UPAY_REFRESH_TTL_DAYS` | API | Lifetime of the bearer access token and of the refresh cookie | `15` / `7` |
 | `UPAY_COOKIE_SECURE` | API | Mark the refresh cookie `Secure` (set `true` behind HTTPS) | `false` |
 | `UPAY_LOG_FORMAT` / `UPAY_LOG_LEVEL` | API | `json` writes one JSON object per log line (with `request_id`, route, status, duration); `text` is readable locally | `text` / `INFO` |
-| `UPAY_DB_URL` | API | SQLAlchemy database URL | `sqlite:///backend/var/upay.db` |
+| `UPAY_DB_URL` | API | SQLAlchemy database URL: SQLite, or Postgres as `postgresql+psycopg://user:password@host:5432/db` | `sqlite:///backend/var/upay.db` |
+| `UPAY_AUTO_SEED` | API | Seed an empty database at startup. Outside demo mode seeding is the one-off `python scripts/seed.py` | same as `UPAY_DEMO_MODE` |
+| `UPAY_TEST_DB_URL` | Tests | Run the whole test suite on another database (`make test-pg`) | unset (temporary SQLite) |
 | `UPAY_VAR_DIR` | API | Folder for the SQLite file | `backend/var` |
 | `UPAY_FILES_DIR` | API | Folder holding the dataset and model bundle | `files/` |
 | `UPAY_BUNDLE` | API | Path to the model bundle | `files/liquidity_model_bundle.pkl` |
@@ -309,6 +311,8 @@ The login page lists all 16 agents (A01 to A16) as one-click buttons; each lands
 ## 13. API reference
 
 JSON, JWT bearer, one error envelope `{"error":{"code","message","details"}}`. Agents can read only their own data (enforced in the API). Interactive docs at `/docs`.
+
+**Database and migrations.** SQLite by default, Postgres supported: the full test suite (187 tests) passes on both (`make test-pg PG_URL=...`), and `docker-compose.postgres.yml` swaps Postgres in for Docker. The schema is managed by Alembic (`backend/app/migrations`); the API upgrades the database at startup, seeding builds its tables from the same migrations, and a database created before migrations is checked against the baseline and stamped. A test fails if a model changes without a migration. To change the schema: edit `app/models.py`, then `cd backend && .venv/bin/alembic revision --autogenerate -m "..."` and review the file.
 
 **Ledger sources.** All ledger data enters through `app/ledger_source.py`. `CsvReplaySource` reads the synthetic dataset (with ground truth and replayed reports); `JsonlFeedSource` reads `agents.json` plus one `YYYY-MM-DD.jsonl` file per day, one record per agent, with an optional `reported_cash`. Both pass the same validation (required columns, YYYY-MM-DD dates, numeric values, no negative flows or balances, 0/1 stock-out flags, unique agent-day keys, known agents), and `ingest()` appends only days after the last one in the database, never rewriting past rows. `write_jsonl_feed()` exports any batch in the feed layout, so a partner can see the expected format. A real feed has no ground truth, so the Demo-reveal overlay stays empty for it.
 

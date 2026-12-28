@@ -16,8 +16,9 @@ from sqlalchemy import text
 
 from . import settings
 from .auth import hash_password
-from .db import Base, SessionLocal, engine
+from .db import SessionLocal, engine
 from .ledger_source import get_source, report_rows, validate
+from .migrate import reset_db
 from .models import ConfigRow, User
 from .rules.business_rules import DEFAULT_RULES
 
@@ -49,8 +50,7 @@ def is_seeded() -> bool:
 def seed(force: bool = False, csv_path=None) -> dict:
     if not force and is_seeded():
         return {"seeded": False}
-    Base.metadata.drop_all(engine)
-    Base.metadata.create_all(engine)
+    reset_db(engine)                     # schema comes from the migrations, so a seeded database is at head
     source = get_source(csv_path=csv_path)
     batch = validate(source.snapshot())
     agents, df = batch.agents, batch.daily

@@ -70,10 +70,11 @@ def test_cash_report_validation(client, agent_a01):
 
 def test_missing_report_uses_ledger_estimate(client, admin):
     # find any agent-date with a missing replay report and check the forecast labels it
-    import sqlite3
-    from app import settings
-    con = sqlite3.connect(settings.DB_URL.replace("sqlite:///", ""))
-    aid, d = con.execute("select agent_id, date from reports where status='missing' and agent_id != 'A01' and date between '2025-02-01' and '2025-12-31' limit 1").fetchone()
+    from sqlalchemy import text
+    from app.db import engine
+    with engine.connect() as con:
+        aid, d = con.execute(text("select agent_id, date from reports where status='missing' and agent_id != 'A01' and date "
+                                  "between '2025-02-01' and '2025-12-31' order by agent_id, date limit 1")).one()
     client.post("/sim/jump", json={"date": d}, headers=admin)
     f = client.get(f"/agents/{aid}/forecast?explain=false", headers=admin).json()
     assert f["reconciliation"]["status"] == "missing" and f["balances"]["cash"]["source"] == "ledger_estimate"

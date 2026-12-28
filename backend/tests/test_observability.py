@@ -42,7 +42,10 @@ def test_metrics_use_route_templates(client, admin):
 
 
 def test_json_log_line_carries_request_id():
-    request_id.set("rid-1")
-    rec = logging.makeLogRecord({"name": "upay.http", "levelname": "INFO", "msg": "GET /x 200", "status": 200})
-    line = json.loads(JsonFormatter().format(rec))
+    token = request_id.set("rid-1")
+    try:
+        rec = logging.makeLogRecord({"name": "upay.http", "levelname": "INFO", "msg": "GET /x 200", "status": 200})
+        line = json.loads(JsonFormatter().format(rec))
+    finally:
+        request_id.reset(token)
     assert line["request_id"] == "rid-1" and line["status"] == 200 and line["msg"] == "GET /x 200"

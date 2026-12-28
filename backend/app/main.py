@@ -6,12 +6,12 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import settings
-from .db import Base, engine
 from .errors import install_handlers
 from .ml.model_store import get_bundle
 from .observability import ObservabilityMiddleware, configure_logging
 from .routers import allocation, economics, admin, agents, core
-from .seeding import seed
+from .migrate import upgrade_db
+from .seeding import is_seeded, seed
 from .services.context import ledger
 
 configure_logging()
@@ -25,11 +25,14 @@ async def lifespan(_: FastAPI):
         raise RuntimeError("Refusing to start outside demo mode: " + "; ".join(problems))
     for p in problems:
         log.warning("DEMO MODE: %s (fine for a local demo, never for real data)", p)
-    res = seed(force=False)                 # no-op when the database already exists
-    if res.get("seeded"):
-        log.info("Seeded database: %s", res)
+    upgrade_db()                            # Alembic: empty -> head, legacy -> stamped then upgraded
+    if settings.AUTO_SEED:
+        res = seed(force=False)             # no-op when the database already holds ledger data
+        if res.get("seeded"):
+            log.info("Seeded database: %s", res)
+    elif not is_seeded():
+        log.warning("Database has no ledger data and UPAY_AUTO_SEED is off: run python scripts/seed.py (/ready stays 503)")
     get_bundle()                            # load the model bundle once
-    Base.metadata.create_all(engine)        # adds tables introduced after the database was first seeded
     ledger.load()                           # immutable ledger cache (safe columns only)
     yield
 

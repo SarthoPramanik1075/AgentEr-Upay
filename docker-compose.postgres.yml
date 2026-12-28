@@ -1,0 +1,22 @@
+# Postgres instead of SQLite:
+#   docker compose -f docker-compose.yml -f docker-compose.postgres.yml up --build
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: upay
+      POSTGRES_PASSWORD: ${UPAY_PG_PASSWORD:-upay-local-only}
+      POSTGRES_DB: upay
+    volumes:
+      - upay-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U upay -d upay"]
+      interval: 5s
+      retries: 20
+  api:
+    environment:
+      UPAY_DB_URL: postgresql+psycopg://upay:${UPAY_PG_PASSWORD:-upay-local-only}@db:5432/upay
+    depends_on:
+      db: { condition: service_healthy }
+volumes:
+  upay-pg:

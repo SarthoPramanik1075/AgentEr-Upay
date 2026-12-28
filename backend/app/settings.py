@@ -16,6 +16,8 @@ DB_URL = os.getenv("UPAY_DB_URL", f"sqlite:///{(VAR_DIR / 'upay.db').as_posix()}
 # Demo mode: seeded demo logins work and the built-in JWT secret is tolerated (with a warning). Turn it off for any
 # deployment that holds real data: startup then refuses a missing, default or short secret.
 DEMO_MODE = os.getenv("UPAY_DEMO_MODE", "true").strip().lower() in ("1", "true", "yes", "on")
+# Seed an empty database at startup (the demo); outside demo mode seeding is the one-off job scripts/seed.py.
+AUTO_SEED = os.getenv("UPAY_AUTO_SEED", "true" if DEMO_MODE else "false").strip().lower() in ("1", "true", "yes", "on")
 DEFAULT_JWT_SECRET = "dev-only-secret-change-me-0123456789abcdef"
 JWT_SECRET = os.getenv("UPAY_JWT_SECRET", DEFAULT_JWT_SECRET)
 JWT_ALG = "HS256"

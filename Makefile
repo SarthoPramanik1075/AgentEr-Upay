@@ -1,4 +1,4 @@
-# make seed | make dev | make test   (Windows without make: use scripts\*.ps1)
+# make seed | make dev | make test | make test-pg   (Windows without make: use scripts\*.ps1)
 PY ?= backend/.venv/bin/python
 ifeq ($(OS),Windows_NT)
 PY = backend/.venv/Scripts/python
@@ -15,3 +15,8 @@ dev:
 
 test:
 	cd backend && ../$(PY) -m pytest -q
+
+# Same suite on Postgres: make test-pg PG_URL=postgresql+psycopg://user@localhost:5432/upay_test  (the database must exist)
+PG_URL ?= postgresql+psycopg://postgres@localhost:5432/upay_test
+test-pg:
+	cd backend && UPAY_TEST_DB_URL=$(PG_URL) ../$(PY) -m pytest -q
