@@ -5,7 +5,7 @@ import { RiskCurve } from "@/components/charts/RiskCurve";
 import { NeuCard } from "@/components/neu";
 import { useI18n } from "@/lib/i18n";
 import type { Forecast, Reveal } from "@/lib/types";
-import { DayTable, EventBanner, QualityBanner, RecommendPanel, RiskPanel, WhyPanel } from "./parts";
+import { DayTable, EidBanner, EventBanner, QualityBanner, RecommendPanel, RiskPanel, WhyPanel } from "./parts";
 
 /** The full forecast view, shared by the agent app and the admin agent-detail page. */
 export function ForecastView({ fc, reveal }: { fc: Forecast; reveal?: Reveal | null }) {
@@ -14,6 +14,7 @@ export function ForecastView({ fc, reveal }: { fc: Forecast; reveal?: Reveal | n
   return (
     <div className="flex flex-col gap-5">
       <QualityBanner fc={fc} />
+      <EidBanner fc={fc} />
       <EventBanner fc={fc} />
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-5">
         <div className="xl:col-span-2"><RiskPanel fc={fc} /></div>

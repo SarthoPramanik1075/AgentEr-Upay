@@ -1,0 +1,134 @@
+{
+ "stamp": "Synthetic data. Each Eid's weeks are removed from training (out of sample); true demand read only to score.",
+ "method": {
+  "beliefs": {
+   "true_date": {
+    "0": 1.0
+   },
+   "one_day_early": {
+    "-1": 1.0
+   },
+   "one_day_late": {
+    "1": 1.0
+   },
+   "mix_true_and_early": {
+    "0": 0.5,
+    "-1": 0.5
+   },
+   "mix_true_and_late": {
+    "0": 0.5,
+    "1": 0.5
+   }
+  },
+  "shortfall": "the real peak cumulative net cash-out over the real closure window exceeds the recommended level minus the 10% buffer",
+  "mixing": "one forecast per date, predictive distributions mixed day by day (app/ml/scenarios.py); window = longest closure"
+ },
+ "events": {
+  "fitr": {
+   "eid_date": "2025-03-31",
+   "held_out": {
+    "start": "2025-03-12",
+    "end": "2025-04-13"
+   },
+   "origins": {
+    "first": "2025-03-17",
+    "last": "2025-03-30"
+   },
+   "beliefs": {
+    "true_date": {
+     "n": 224,
+     "shortfall_rate": 0.2679,
+     "shortfall_bdt_per_case": 3557.547,
+     "recommended_cash_mean": 40515.1639,
+     "pinball_near_eid": 0.0644,
+     "coverage80_near_eid": 0.548
+    },
+    "one_day_early": {
+     "n": 224,
+     "shortfall_rate": 0.2589,
+     "shortfall_bdt_per_case": 4201.3626,
+     "recommended_cash_mean": 41446.8317,
+     "pinball_near_eid": 0.1633,
+     "coverage80_near_eid": 0.3866
+    },
+    "one_day_late": {
+     "n": 224,
+     "shortfall_rate": 0.2679,
+     "shortfall_bdt_per_case": 3415.134,
+     "recommended_cash_mean": 40840.2068,
+     "pinball_near_eid": 0.1382,
+     "coverage80_near_eid": 0.3372
+    },
+    "mix_true_and_early": {
+     "n": 224,
+     "shortfall_rate": 0.2455,
+     "shortfall_bdt_per_case": 3253.7698,
+     "recommended_cash_mean": 46611.2399,
+     "pinball_near_eid": 0.0941,
+     "coverage80_near_eid": 0.5363
+    },
+    "mix_true_and_late": {
+     "n": 224,
+     "shortfall_rate": 0.2634,
+     "shortfall_bdt_per_case": 3383.6777,
+     "recommended_cash_mean": 46415.6072,
+     "pinball_near_eid": 0.0793,
+     "coverage80_near_eid": 0.548
+    }
+   }
+  },
+  "adha": {
+   "eid_date": "2025-06-07",
+   "held_out": {
+    "start": "2025-05-19",
+    "end": "2025-06-20"
+   },
+   "origins": {
+    "first": "2025-05-24",
+    "last": "2025-06-06"
+   },
+   "beliefs": {
+    "true_date": {
+     "n": 224,
+     "shortfall_rate": 0.2366,
+     "shortfall_bdt_per_case": 3357.6477,
+     "recommended_cash_mean": 34050.7492,
+     "pinball_near_eid": 0.0587,
+     "coverage80_near_eid": 0.6948
+    },
+    "one_day_early": {
+     "n": 224,
+     "shortfall_rate": 0.2768,
+     "shortfall_bdt_per_case": 3887.2046,
+     "recommended_cash_mean": 34040.2397,
+     "pinball_near_eid": 0.1825,
+     "coverage80_near_eid": 0.5015
+    },
+    "one_day_late": {
+     "n": 224,
+     "shortfall_rate": 0.2411,
+     "shortfall_bdt_per_case": 3334.8132,
+     "recommended_cash_mean": 34001.3458,
+     "pinball_near_eid": 0.1494,
+     "coverage80_near_eid": 0.4128
+    },
+    "mix_true_and_early": {
+     "n": 224,
+     "shortfall_rate": 0.2188,
+     "shortfall_bdt_per_case": 3209.1731,
+     "recommended_cash_mean": 39860.121,
+     "pinball_near_eid": 0.0897,
+     "coverage80_near_eid": 0.689
+    },
+    "mix_true_and_late": {
+     "n": 224,
+     "shortfall_rate": 0.2143,
+     "shortfall_bdt_per_case": 3175.3942,
+     "recommended_cash_mean": 38387.0326,
+     "pinball_near_eid": 0.0875,
+     "coverage80_near_eid": 0.6846
+    }
+   }
+  }
+ }
+}

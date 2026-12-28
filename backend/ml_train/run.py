@@ -232,4 +232,5 @@ def print_table(table):
 if __name__ == "__main__":
     {"main": stage_main, "unseen": stage_unseen, "paths": stage_paths, "assemble": stage_assemble, "economics": lambda: __import__("ml_train.economics_prep", fromlist=["prepare"]).prepare(),
      "three_arm": lambda: __import__("ml_train.three_arm", fromlist=["prepare"]).prepare(),
-     "lost_demand": lambda: __import__("ml_train.lost_demand", fromlist=["prepare"]).prepare()}[sys.argv[1]]()
+     "lost_demand": lambda: __import__("ml_train.lost_demand", fromlist=["prepare"]).prepare(),
+     "eid_scenarios": lambda: __import__("ml_train.eid_scenarios", fromlist=["prepare"]).prepare()}[sys.argv[1]]()

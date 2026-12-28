@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 
 from . import liquidity_forecaster as lf
-from . import conformal, quality
+from . import conformal, quality, scenarios
 from .dependence import CopulaRNG
 from .model_store import GENERATOR_INTERNALS
 
@@ -53,14 +53,7 @@ def serving_features(bundle: dict, history: pd.DataFrame, agent_row: pd.Series, 
     return f.sort_values("h").reset_index(drop=True)
 
 
-def run_forecast(bundle: dict, history: pd.DataFrame, agent_row: pd.Series, origin, cash: float, efloat: float,
-                 risk_cfg: dict, event_mult: np.ndarray | None = None, seed: int = 0,
-                 dependence: np.ndarray | tuple | None = None, location_type: str | None = None, widen: float | None = None) -> dict:
-    """Full forecast. With event_mult=None and dependence=None this equals lf.forecast_agent(..., seed) numerically (tested).
-    dependence: optional 14x14 correlation, or (correlation, t_nu) for a Student-t copula (see ml/dependence.py);
-    the supplied engine runs unchanged on the dependent draws.
-    widen: data-quality guard (ml/quality.py), model drift: the ranges are stretched around the median by this factor."""
-    f = serving_features(bundle, history, agent_row, origin, cash, efloat)
+def _quantiles(bundle: dict, f: pd.DataFrame, location_type: str | None) -> tuple[np.ndarray, np.ndarray]:
     q = lf.predict_quantiles(bundle, f)
     q_co, q_ci = q["co"], q["ci"]
     calib = bundle.get("calibration")
@@ -68,6 +61,31 @@ def run_forecast(bundle: dict, history: pd.DataFrame, agent_row: pd.Series, orig
         types = [location_type] * len(f)
         q_co = conformal.apply(q_co, f["co_scale"].to_numpy(), calib["co"], types)
         q_ci = conformal.apply(q_ci, f["ci_scale"].to_numpy(), calib["ci"], types)
+    return q_co, q_ci
+
+
+def run_forecast(bundle: dict, history: pd.DataFrame, agent_row: pd.Series, origin, cash: float, efloat: float,
+                 risk_cfg: dict, event_mult: np.ndarray | None = None, seed: int = 0,
+                 dependence: np.ndarray | tuple | None = None, location_type: str | None = None, widen: float | None = None,
+                 calendars: list[tuple[dict | None, float]] | None = None) -> dict:
+    """Full forecast. With event_mult=None and dependence=None this equals lf.forecast_agent(..., seed) numerically (tested).
+    dependence: optional 14x14 correlation, or (correlation, t_nu) for a Student-t copula (see ml/dependence.py);
+    the supplied engine runs unchanged on the dependent draws.
+    widen: data-quality guard (ml/quality.py), model drift: the ranges are stretched around the median by this factor.
+    calendars: Eid date scenarios (ml/scenarios.py), [(calendar config or None for the bundle's own, probability)]: one forecast
+    per scenario, mixed day by day; the coverage window takes the longest closure of any scenario."""
+    f = serving_features(bundle, history, agent_row, origin, cash, efloat)
+    q_co, q_ci = _quantiles(bundle, f, location_type)
+    closed = int(f.iloc[0]["closed_ahead_origin"])
+    if calendars:
+        parts = []
+        for cal_cfg, p in calendars:
+            fs = f if cal_cfg is None else serving_features({**bundle, "calendar_config": cal_cfg}, history, agent_row, origin, cash, efloat)
+            parts.append((*(_quantiles(bundle, fs, location_type) if cal_cfg is not None else (q_co, q_ci)), p, int(fs.iloc[0]["closed_ahead_origin"])))
+        probs = [x[2] for x in parts]
+        q_co = scenarios.mix_quantiles([x[0] for x in parts], probs, bundle["quantiles"])
+        q_ci = scenarios.mix_quantiles([x[1] for x in parts], probs, bundle["quantiles"])
+        closed = max(x[3] for x in parts)
     if widen:
         q_co, q_ci = quality.widen(q_co, widen), quality.widen(q_ci, widen)
     if event_mult is not None and not np.allclose(event_mult, 1.0):
@@ -79,7 +97,7 @@ def run_forecast(bundle: dict, history: pd.DataFrame, agent_row: pd.Series, orig
     corr, nu = (dependence if isinstance(dependence, tuple) else (dependence, None))
     proto = None if corr is None else CopulaRNG(seed, corr, cfg["n_paths"], nu)         # drawn once, reused by the risk and the band runs
     make_rng = (lambda: np.random.default_rng(seed)) if proto is None else proto.fresh
-    out = lf.risk_summary(q_co, q_ci, bundle["quantiles"], cash, efloat, cap_c, cap_e, int(r["closed_ahead_origin"]),
+    out = lf.risk_summary(q_co, q_ci, bundle["quantiles"], cash, efloat, cap_c, cap_e, closed,
                           r["co_scale"], r["ci_scale"], risk_cfg, make_rng())
 
     # Balance projection bands from the SAME Monte Carlo paths as the risk numbers (same seed, same first rng draw).
@@ -99,7 +117,7 @@ def run_forecast(bundle: dict, history: pd.DataFrame, agent_row: pd.Series, orig
         bands=dict(cash=dict(p10=cb[0], p50=cb[1], p90=cb[2]), efloat=dict(p10=eb[0], p50=eb[1], p90=eb[2])),
         expected_unserved=dict(cash=float(short_c.mean()), efloat=float(short_e.mean())),
         cap_cash=cap_c, cap_efloat=cap_e, buffer_cash=cfg["buffer_frac"] * cap_c, buffer_efloat=cfg["buffer_frac"] * cap_e,
-        co_scale=float(r["co_scale"]), ci_scale=float(r["ci_scale"]), closed_days_ahead=int(r["closed_ahead_origin"]),
+        co_scale=float(r["co_scale"]), ci_scale=float(r["ci_scale"]), closed_days_ahead=closed,
         quantile_levels=list(bundle["quantiles"]), risk_cfg_used={k: cfg[k] for k in ("buffer_frac", "coverage_prob",
                                                                                    "min_order_frac", "n_paths", "surge_multiple")},
     )

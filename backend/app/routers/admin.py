@@ -49,6 +49,10 @@ class ConfigPatch(BaseModel):
     recon_tolerance: float | None = Field(default=None, allow_inf_nan=False)
     alert_cooldown_days: float | None = Field(default=None, allow_inf_nan=False)
     alert_max_per_agent_day: float | None = Field(default=None, allow_inf_nan=False)
+    eid_fitr_p_early: float | None = Field(default=None, allow_inf_nan=False)
+    eid_fitr_p_late: float | None = Field(default=None, allow_inf_nan=False)
+    eid_adha_p_early: float | None = Field(default=None, allow_inf_nan=False)
+    eid_adha_p_late: float | None = Field(default=None, allow_inf_nan=False)
     dependence_mode: Literal["t_copula", "correlated", "ar1", "independent"] | None = None
     model_choice: Literal["challenger", "reference"] | None = None
     adaptive_mode: Literal["off", "suggest", "auto"] | None = None
@@ -194,6 +198,13 @@ def lost_demand(_: User = Depends(require_admin)):
     """Module M1, evaluated and not adopted: retraining on demand with stock-out losses restored vs the current challenger
     and an oracle trained on true demand, plus how well each method estimates a stock-out day's demand. Synthetic data."""
     return evidence.lost_demand()
+
+
+@router.get("/admin/eid-evidence")
+def eid_evidence(_: User = Depends(require_admin)):
+    """Module M4: forecasts before each 2025 Eid (that Eid held out of training) under the true date, a date one day off and
+    50/50 mixes; shortfall against the true demand, cash held, and daily forecast quality near Eid. Synthetic data."""
+    return evidence.eid_scenarios()
 
 
 @router.get("/admin/data-faults")

@@ -60,6 +60,7 @@ export interface Forecast {
   adaptive?: { mode: AdaMode; overrides: Partial<Record<AdaParam, number>> };
   model: { choice: "challenger" | "reference"; calibrated: boolean; name: string | null; version?: string | null; mode?: QualityMode };
   quality?: Quality;
+  eid?: { which: "fitr" | "adha"; calendar_date: string; scenarios: { date: string; probability: number }[] } | null;
   dependence: { mode: DepMode; available: boolean; risk_independent: DepRisk | null; risk_correlated: DepRisk | null; note: string };
   config: { buffer_frac: number; coverage_prob: number; min_order_frac: number; n_paths: number; surge_multiple: number };
   why?: Why;
@@ -77,6 +78,9 @@ export interface QualityEvidence {
   forecast_error: Record<string, { model_on_faulty_data?: QualityErr; guarded?: QualityErr; baseline_first_design?: QualityErr; model_on_clean_data?: QualityErr }>;
   designed_to_catch: string[];
 }
+
+export interface EidBelief { n: number; shortfall_rate: number; shortfall_bdt_per_case: number; recommended_cash_mean: number; pinball_near_eid: number; coverage80_near_eid: number }
+export interface EidEvidence { events: Record<"fitr" | "adha", { eid_date: string; beliefs: Record<string, EidBelief> }> }
 
 export interface AgentRow {
   rank: number; agent_id: string; division: string; location_type: string; status: Status;
@@ -135,6 +139,7 @@ export interface RulesView {
     recon_tolerance: number; manual_report_agents: string[]; dependence_mode: DepMode; model_choice: "challenger" | "reference";
     coverage_by_tier: Record<string, number>; buffer_by_tier: Record<string, number>; topup_mult_by_tier: Record<string, number>;
     alert_cooldown_days: number; alert_max_per_agent_day: number;
+    eid_fitr_p_early: number; eid_fitr_p_late: number; eid_adha_p_early: number; eid_adha_p_late: number;
   };
   config_hash: string; bounds: Record<string, [number, number]>; defaults: Record<string, unknown>;
   model_risk_config: Record<string, number>; note: string;

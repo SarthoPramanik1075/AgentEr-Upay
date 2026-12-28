@@ -13,6 +13,7 @@ _HOW = {
     "alert_eval.json": "python -m scripts.alert_eval",
     "lost_demand.json": "python -m ml_train.run lost_demand",
     "quality_eval.json": "python -m scripts.quality_eval",
+    "eid_scenarios.json": "python -m ml_train.run eid_scenarios",
 }
 
 
@@ -38,6 +39,10 @@ def lost_demand() -> dict:
 
 def quality() -> dict:
     return _read("quality_eval.json")
+
+
+def eid_scenarios() -> dict:
+    return _read("eid_scenarios.json")
 
 
 def _pct_change(new: float, old: float) -> float | None:

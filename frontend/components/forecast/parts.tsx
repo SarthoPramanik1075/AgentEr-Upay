@@ -311,6 +311,19 @@ export function WhyPanel({ fc }: { fc: Forecast }) {
 }
 
 /* --------------------------------------------------------------- events */
+/** Eid date scenarios (M4): the Eid date is uncertain, so the forecast mixes the possible dates. */
+export function EidBanner({ fc }: { fc: Forecast }) {
+  const { t, fmt } = useI18n();
+  if (!fc.eid) return null;
+  const dates = fc.eid.scenarios.map((s) => t("eid.option", { date: fmt.dateTiny(s.date), p: fmt.pct(s.probability * 100, 0) })).join(t("eid.or"));
+  return (
+    <p role="status" className="neu-inset flex items-start gap-2 p-3 text-sm font-medium text-watch">
+      <CalendarClock size={16} className="mt-0.5 shrink-0" aria-hidden />
+      {t("eid.banner", { eid: t(`eid.${fc.eid.which}` as DictKey), dates })}
+    </p>
+  );
+}
+
 /** Data-quality guard (M5): the forecast is in low-confidence mode because its inputs failed a check. */
 export function QualityBanner({ fc }: { fc: Forecast }) {
   const { t, fmt } = useI18n();
