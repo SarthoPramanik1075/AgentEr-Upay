@@ -11,6 +11,7 @@ _HOW = {
     "model_evidence.json": "python -m ml_train.run main unseen paths assemble",
     "three_arm.json": "python -m ml_train.run three_arm",
     "alert_eval.json": "python -m scripts.alert_eval",
+    "lost_demand.json": "python -m ml_train.run lost_demand",
 }
 
 
@@ -28,6 +29,10 @@ def alert_evidence() -> dict:
 
 def policy_arms() -> dict:
     return _read("three_arm.json")
+
+
+def lost_demand() -> dict:
+    return _read("lost_demand.json")
 
 
 def _pct_change(new: float, old: float) -> float | None:

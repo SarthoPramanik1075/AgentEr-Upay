@@ -272,7 +272,7 @@ make test                      # macOS / Linux  (cd backend && python -m pytest 
 cd frontend && npm run lint && npm run build     # lint + TypeScript type-check + production build
 ```
 
-The backend suite has **128 tests** (about 2 min) and uses an isolated temporary database:
+The backend suite has **133 tests** (about 2 min) and uses an isolated temporary database:
 - **Auth and role isolation**: all 16 agents log in with their Agent ID and can read only their own data; agent to admin endpoints returns 403; no token returns 401.
 - **No leakage**: no ground-truth or generator column appears in any response outside the admin reveal.
 - **Train/serve consistency**: the serving path produces the same features and quantiles as the supplied code, and `run_forecast` equals the supplied `forecast_agent`; the serving module is byte-identical to the supplied file.
@@ -282,7 +282,7 @@ The backend suite has **128 tests** (about 2 min) and uses an isolated temporary
 - **Adaptive rules**: evidence gates and hard bounds on every adaptation, shrinkage, per-agent precedence over tier and global values, suggest / auto / off, approve and revert, and no use of rows after the simulation date.
 - **Unusual-demand detection**: the CUSUM and jump maths, censored (stock-out) days, an injected shock found and proposed, accept / dismiss / revoke, auto-mode limits, no leakage.
 - **Allocation**: budgets, trip limits, e-float funding cash orders, locks, high-risk protection and infeasible cases; API admin-only, what-if not saved, approve creates orders once.
-- **Evidence and alerts**: the three policies use identical demand and the habit arm reproduces the stored replay; alert-evidence and fairness cover every group and are admin-only; the alert cooldown and daily cap.
+- **Evidence and alerts**: the three policies use identical demand and the habit arm reproduces the stored replay; alert-evidence and fairness cover every group and are admin-only; the alert cooldown and daily cap; the lost-demand imputation never falls below the served amount and uses no later days.
 - **Routing**: haversine distance, capacity, day length, priority, deterministic synthetic geography and the API.
 
 To verify by hand, follow [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
@@ -319,7 +319,7 @@ JSON, JWT bearer, one error envelope `{"error":{"code","message","details"}}`. A
 | `GET /admin/allocation`, `POST /admin/allocation/solve`, `PUT /admin/allocation/settings`, `POST /admin/allocation/approve` | network-wide optimised plan, what-if and fixed amounts, budgets, approve to orders |
 | `GET /admin/routes`, `PUT /admin/routes/settings`, `GET /admin/routing-evidence` | distributor routes for today's plan, vehicle settings, 200-agent evaluation |
 | `GET /admin/model-evidence` | model comparison, calibration, unseen tests, path dependence (admin; offline, synthetic) |
-| `GET /admin/policy-arms`, `GET /admin/alert-evidence`, `GET /admin/fairness` | habit vs fixed threshold vs hybrid on identical demand, alert precision / recall / lead time, the same metrics by agent group (admin; offline, synthetic) |
+| `GET /admin/policy-arms`, `GET /admin/alert-evidence`, `GET /admin/fairness`, `GET /admin/lost-demand` | habit vs fixed threshold vs hybrid on identical demand, alert precision / recall / lead time, the same metrics by agent group (admin; offline, synthetic) |
 | `GET /impact`, `GET /health` | static offline-evaluation JSON (labelled synthetic), health |
 
 The audit log records config changes, orders, cash reports, events, simulation-clock moves and failed logins.
@@ -392,6 +392,18 @@ A single amount is too high for small rural agents and too low for large urban o
 The honest reading: the system is clearly better than a fixed threshold (almost twice the precision at the same recall), but only slightly better than the habit rule as a pure alarm. Median lead time is 6 days for every trigger, so it does not separate them. The model's value is in **how much** to top up (the hybrid row above), more than in **when** to alert.
 
 **Fairness by agent group.** The Model page shows accuracy (WAPE, 80% interval coverage), alert recall and precision, and stock-outs under habit and hybrid for each tier and each volume tercile. Groups with one or two agents are marked as too small to judge.
+
+### Lost-demand correction: tested, not adopted
+
+On a stock-out day the ledger records only what was served. We tested whether that hurts the model (`python -m ml_train.run lost_demand`, about 1 minute; code in `ml_train/censoring.py` and `ml_train/lost_demand.py`). Each stock-out day is replaced by the model's day-ahead forecast *given that demand was at least the served amount*. The history is corrected in date order, with no look-ahead, and the model is retrained with 5 imputed labels per stock-out day. True demand is read only to score.
+
+| Test period, stock-out days | Bias, cash-out | Bias, cash-in | Normal-day WAPE (cash-out) |
+|---|---|---|---|
+| Current model (served) | −15.0% | −15.7% | 16.9% |
+| Retrained on restored demand | −17.0% | −16.3% | 17.0% |
+| Oracle trained on **true** demand | −14.3% | −16.6% | 16.9% |
+
+Even the oracle under-forecasts stock-out days by about 15%: stock-outs happen when demand comes in high, so that part of the gap is a selection effect that no model can forecast. The current model is already at the oracle's level, so the retrained model is **not used**. Estimating a stock-out day's demand: the served amount misses 30% of it, the existing P75 floor used by the ROI replay recovers 88% of the lost demand and the new conditional median 84%, so the P75 floor stays. Only about 5% of days are stock-outs in this data; with more censoring (real data), rerun the stage.
 
 ### ROI and the cost-optimal coverage (replenishment economics)
 

@@ -299,3 +299,11 @@ export interface Fairness {
   by_volume: { tercile: string; agents: number; alert_recall: number | null; alert_precision_7d: number | null; alert_rate: number; stockout_events: number }[];
   overall: { alert_recall: number | null; alert_precision_7d: number | null; alert_rate: number }; target_coverage80: number;
 }
+export interface LostDemandScore { n: number; bias: number; wape: number; coverage80: number }
+export interface LostDemandFlow { stockout_days: LostDemandScore; normal_days: LostDemandScore; normal_days_after_stockout: LostDemandScore }
+export interface LostDemandMethod { total_vs_true: number; lost_recovered: number; mae_share: number }
+export interface LostDemand {
+  adopted: boolean;
+  scores: Record<"current_challenger" | "m1_lost_demand" | "oracle_true_demand", { co: LostDemandFlow; ci: LostDemandFlow }>;
+  imputation: Record<"co" | "ci", { days: number } & Record<"served_only" | "p75_floor" | "conditional_median", LostDemandMethod>>;
+}

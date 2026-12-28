@@ -184,6 +184,13 @@ def fairness(_: User = Depends(require_admin)):
     return evidence.fairness()
 
 
+@router.get("/admin/lost-demand")
+def lost_demand(_: User = Depends(require_admin)):
+    """Module M1, evaluated and not adopted: retraining on demand with stock-out losses restored vs the current challenger
+    and an oracle trained on true demand, plus how well each method estimates a stock-out day's demand. Synthetic data."""
+    return evidence.lost_demand()
+
+
 @router.get("/admin/detection-evidence")
 def detection_evidence(_: User = Depends(require_admin)):
     """Offline shock-injection evaluation of the detector (false-alarm rate, detection rate and delay). Synthetic data."""
