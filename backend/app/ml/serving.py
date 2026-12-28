@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 
 from . import liquidity_forecaster as lf
-from . import conformal
+from . import conformal, quality
 from .dependence import CopulaRNG
 from .model_store import GENERATOR_INTERNALS
 
@@ -55,10 +55,11 @@ def serving_features(bundle: dict, history: pd.DataFrame, agent_row: pd.Series, 
 
 def run_forecast(bundle: dict, history: pd.DataFrame, agent_row: pd.Series, origin, cash: float, efloat: float,
                  risk_cfg: dict, event_mult: np.ndarray | None = None, seed: int = 0,
-                 dependence: np.ndarray | tuple | None = None, location_type: str | None = None) -> dict:
+                 dependence: np.ndarray | tuple | None = None, location_type: str | None = None, widen: float | None = None) -> dict:
     """Full forecast. With event_mult=None and dependence=None this equals lf.forecast_agent(..., seed) numerically (tested).
     dependence: optional 14x14 correlation, or (correlation, t_nu) for a Student-t copula (see ml/dependence.py);
-    the supplied engine runs unchanged on the dependent draws."""
+    the supplied engine runs unchanged on the dependent draws.
+    widen: data-quality guard (ml/quality.py), model drift: the ranges are stretched around the median by this factor."""
     f = serving_features(bundle, history, agent_row, origin, cash, efloat)
     q = lf.predict_quantiles(bundle, f)
     q_co, q_ci = q["co"], q["ci"]
@@ -67,6 +68,8 @@ def run_forecast(bundle: dict, history: pd.DataFrame, agent_row: pd.Series, orig
         types = [location_type] * len(f)
         q_co = conformal.apply(q_co, f["co_scale"].to_numpy(), calib["co"], types)
         q_ci = conformal.apply(q_ci, f["ci_scale"].to_numpy(), calib["ci"], types)
+    if widen:
+        q_co, q_ci = quality.widen(q_co, widen), quality.widen(q_ci, widen)
     if event_mult is not None and not np.allclose(event_mult, 1.0):
         # HUMAN OVERRIDE applied to the forecast quantiles BEFORE the risk simulation (not learned by the model)
         q_co, q_ci = q_co * event_mult[:, [0]], q_ci * event_mult[:, [1]]

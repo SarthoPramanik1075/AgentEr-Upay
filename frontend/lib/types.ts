@@ -58,11 +58,24 @@ export interface Forecast {
   events: { id: number; kind: string; multiplier: number; flow: string; start_date: string; end_date: string; note: string | null; label: string }[];
   thresholds: { high: number; watch: number; adapted?: boolean };
   adaptive?: { mode: AdaMode; overrides: Partial<Record<AdaParam, number>> };
-  model: { choice: "challenger" | "reference"; calibrated: boolean; name: string | null };
+  model: { choice: "challenger" | "reference"; calibrated: boolean; name: string | null; version?: string | null; mode?: QualityMode };
+  quality?: Quality;
   dependence: { mode: DepMode; available: boolean; risk_independent: DepRisk | null; risk_correlated: DepRisk | null; note: string };
   config: { buffer_frac: number; coverage_prob: number; min_order_frac: number; n_paths: number; surge_multiple: number };
   why?: Why;
   synthetic_data: boolean;
+}
+
+export type QualityMode = "normal" | "degraded";
+export type QualityCode = "missing_days" | "impossible" | "spike" | "zero_flow" | "frozen" | "drift";
+export interface QualityIssue { code: QualityCode; severity: "degraded"; flow: string | null; dates: string[]; label: string; coverage?: number; n?: number; ratio?: number }
+export interface Quality { mode: QualityMode; action: "repaired_days" | "widened_ranges" | null; issues: QualityIssue[]; window_days: number; note: string | null }
+
+export interface QualityErr { wape: number | null; coverage80: number | null; n: number }
+export interface QualityEvidence {
+  detection: Record<string, { trials: number; detected: number; rate: number; codes: Record<string, number> }>;
+  forecast_error: Record<string, { model_on_faulty_data?: QualityErr; guarded?: QualityErr; baseline_first_design?: QualityErr; model_on_clean_data?: QualityErr }>;
+  designed_to_catch: string[];
 }
 
 export interface AgentRow {

@@ -311,6 +311,31 @@ export function WhyPanel({ fc }: { fc: Forecast }) {
 }
 
 /* --------------------------------------------------------------- events */
+/** Data-quality guard (M5): the forecast is in low-confidence mode because its inputs failed a check. */
+export function QualityBanner({ fc }: { fc: Forecast }) {
+  const { t, fmt } = useI18n();
+  const q = fc.quality;
+  if (!q || q.mode !== "degraded") return null;
+  return (
+    <div role="status" className="neu-inset flex items-start gap-2 p-3 text-sm text-watch">
+      <ShieldAlert size={16} className="mt-0.5 shrink-0" aria-hidden />
+      <div className="flex flex-col gap-1">
+        <p className="font-bold">{t(q.action === "widened_ranges" ? "dq.banner.widened_ranges" : "dq.banner.repaired_days")}</p>
+        <ul className="list-disc pl-4 text-xs font-medium">
+          {q.issues.map((i, k) => (
+            <li key={k}>
+              {t(`dq.code.${i.code}` as DictKey)}
+              {i.dates.length > 0 && <> ({i.dates.map((d) => fmt.dateTiny(d)).join(", ")})</>}
+              {i.code === "drift" && i.coverage != null && <> ({t("dq.drift", { cov: fmt.pct(i.coverage * 100, 0) })})</>}
+            </li>
+          ))}
+        </ul>
+        <p className="text-xs text-muted">{t("dq.help")}</p>
+      </div>
+    </div>
+  );
+}
+
 export function EventBanner({ fc }: { fc: Forecast }) {
   const { t, fmt } = useI18n();
   if (!fc.events.length) return null;

@@ -12,6 +12,7 @@ _HOW = {
     "three_arm.json": "python -m ml_train.run three_arm",
     "alert_eval.json": "python -m scripts.alert_eval",
     "lost_demand.json": "python -m ml_train.run lost_demand",
+    "quality_eval.json": "python -m scripts.quality_eval",
 }
 
 
@@ -33,6 +34,10 @@ def policy_arms() -> dict:
 
 def lost_demand() -> dict:
     return _read("lost_demand.json")
+
+
+def quality() -> dict:
+    return _read("quality_eval.json")
 
 
 def _pct_change(new: float, old: float) -> float | None:

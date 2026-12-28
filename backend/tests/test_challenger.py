@@ -30,7 +30,7 @@ def test_conformal_apply_keeps_quantiles_sorted_and_nonnegative_and_widens():
 
 def test_model_selector_changes_forecasts_and_is_validated(client, admin):
     a = client.get("/agents/A01/forecast?explain=false", headers=admin).json()
-    assert a["model"] == {"choice": "challenger", "calibrated": True, "name": "agent-liquidity-challenger"}
+    assert a["model"] == {"choice": "challenger", "calibrated": True, "name": "agent-liquidity-challenger", "version": "2.0.0", "mode": "normal"}
     assert client.put("/admin/config", json={"model_choice": "nope"}, headers=admin).status_code == 422
     client.put("/admin/config", json={"model_choice": "reference"}, headers=admin)
     b = client.get("/agents/A01/forecast?explain=false", headers=admin).json()

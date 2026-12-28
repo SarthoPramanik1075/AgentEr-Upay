@@ -60,6 +60,12 @@ def alerts_for_payload(ctx: Ctx, p: dict, prev_status: str | None) -> int:
                      f"{aid}: reported cash differs from the ledger-implied cash"
                      + (f" by {gp:+.1f}%" if gp is not None else "") + ". Marked for verification; ledger value used.",
                      dict(gap_pct=gp)))
+    qa = p.get("quality") or {}
+    if qa.get("mode") == "degraded":
+        what = "; ".join(sorted({i["label"] for i in qa["issues"]}))
+        cand.append(("data_quality", "watch",
+                     f"{aid}: low-confidence forecast, data issue found ({what}). A same-weekday baseline is used until the data is fixed.",
+                     dict(codes=sorted({i["code"] for i in qa["issues"]}))))
     if p["capital"]["insufficient"]:
         cand.append(("capital", "watch",
                      f"{aid}: total float may be too small for the coming window; extra capital of about BDT {p['capital']['needed']:,.0f} suggested.",

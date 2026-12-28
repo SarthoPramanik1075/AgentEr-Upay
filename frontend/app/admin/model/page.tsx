@@ -4,6 +4,7 @@ import { Bar, BarChart, CartesianGrid, Legend, ReferenceLine, ResponsiveContaine
 import { AXIS, GRID } from "@/components/charts/common";
 import { AlertQuality, FairnessView } from "@/components/evidence/AlertsAndFairness";
 import { LostDemand } from "@/components/evidence/LostDemand";
+import { QualityGuard } from "@/components/evidence/QualityGuard";
 import { ErrorState, NeuBadge, NeuCard, NeuTable, Skeleton, Td, Th, Tr, cx } from "@/components/neu";
 import type { DictKey } from "@/lib/dict.en";
 import { useI18n } from "@/lib/i18n";
@@ -137,6 +138,7 @@ export default function ModelEvidencePage() {
 
       <AlertQuality />
       <FairnessView />
+      <QualityGuard />
       <LostDemand />
 
       <NeuCard className="flex flex-col gap-2">

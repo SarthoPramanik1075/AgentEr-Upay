@@ -272,7 +272,7 @@ make test                      # macOS / Linux  (cd backend && python -m pytest 
 cd frontend && npm run lint && npm run build     # lint + TypeScript type-check + production build
 ```
 
-The backend suite has **133 tests** (about 2 min) and uses an isolated temporary database:
+The backend suite has **146 tests** (about 2 min) and uses an isolated temporary database:
 - **Auth and role isolation**: all 16 agents log in with their Agent ID and can read only their own data; agent to admin endpoints returns 403; no token returns 401.
 - **No leakage**: no ground-truth or generator column appears in any response outside the admin reveal.
 - **Train/serve consistency**: the serving path produces the same features and quantiles as the supplied code, and `run_forecast` equals the supplied `forecast_agent`; the serving module is byte-identical to the supplied file.
@@ -283,6 +283,7 @@ The backend suite has **133 tests** (about 2 min) and uses an isolated temporary
 - **Unusual-demand detection**: the CUSUM and jump maths, censored (stock-out) days, an injected shock found and proposed, accept / dismiss / revoke, auto-mode limits, no leakage.
 - **Allocation**: budgets, trip limits, e-float funding cash orders, locks, high-risk protection and infeasible cases; API admin-only, what-if not saved, approve creates orders once.
 - **Evidence and alerts**: the three policies use identical demand and the habit arm reproduces the stored replay; alert-evidence and fairness cover every group and are admin-only; the alert cooldown and daily cap; the lost-demand imputation never falls below the served amount and uses no later days.
+- **Data-quality guard**: every check catches its fault and ignores days outside the 28-day window, repair restores aligned lags with the weekday median, widening keeps the median, and a bad ledger day reaches the forecast as low confidence and the admin as an alert.
 - **Routing**: haversine distance, capacity, day length, priority, deterministic synthetic geography and the API.
 
 To verify by hand, follow [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
@@ -319,7 +320,7 @@ JSON, JWT bearer, one error envelope `{"error":{"code","message","details"}}`. A
 | `GET /admin/allocation`, `POST /admin/allocation/solve`, `PUT /admin/allocation/settings`, `POST /admin/allocation/approve` | network-wide optimised plan, what-if and fixed amounts, budgets, approve to orders |
 | `GET /admin/routes`, `PUT /admin/routes/settings`, `GET /admin/routing-evidence` | distributor routes for today's plan, vehicle settings, 200-agent evaluation |
 | `GET /admin/model-evidence` | model comparison, calibration, unseen tests, path dependence (admin; offline, synthetic) |
-| `GET /admin/policy-arms`, `GET /admin/alert-evidence`, `GET /admin/fairness`, `GET /admin/lost-demand` | habit vs fixed threshold vs hybrid on identical demand, alert precision / recall / lead time, the same metrics by agent group (admin; offline, synthetic) |
+| `GET /admin/policy-arms`, `GET /admin/alert-evidence`, `GET /admin/fairness`, `GET /admin/lost-demand`, `GET /admin/quality-evidence` | habit vs fixed threshold vs hybrid on identical demand, alert precision / recall / lead time, the same metrics by agent group (admin; offline, synthetic) |
 | `GET /impact`, `GET /health` | static offline-evaluation JSON (labelled synthetic), health |
 
 The audit log records config changes, orders, cash reports, events, simulation-clock moves and failed logins.
@@ -339,6 +340,7 @@ All live in `backend/app/rules/business_rules.py` and are documented in code.
 - **Allocation** (`rules/allocation_rules.py`): value of an order = avoided lost margin over 7 days − capital cost − trip cost, from the same Monte Carlo paths as the risk; limits are net cash and net e-float the distributor can send and trips per division; agents at HIGH risk are always served when physically possible (switchable). Placeholder economics from the ROI page.
 - **Routes** (`rules/routing.py`): cost = distance + 2 km per priority-weighted hour, nearest neighbour then 2-opt and or-opt, sweep split by cash limit, lowest-priority stops dropped and reported if the day is too short.
 - **Alert noise control** (configurable): a HIGH or WATCH risk alert is not repeated for the same agent within `alert_cooldown_days` (default 2), and at most `alert_max_per_agent_day` alerts (default 3, most severe first) are raised per agent per day. Report and capital alerts are never held back by the cooldown.
+- **Data-quality guard** (`ml/quality.py`): before each forecast the 28 days the model reads are checked for missing days, negative or impossible values (over 3x capacity), a day over 6x the window median, a flow recorded as 0, a value stuck for 3 days, and drift (the model's 80% range caught under 55% of the last 28 days). A failure marks the forecast **low confidence**, raises a `data_quality` alert, and either replaces the failed days by that weekday's clean median before the model runs, or, on drift, widens the ranges 1.5x around the median. Every forecast records the model version and mode.
 - **Simulation clock.** Valid dates run from 2025-01-28 (28 days of history needed) to 2025-12-31; the reveal overlay needs 7 full days, so its last origin is 2025-12-24.
 
 ## 15. Offline evaluation results
@@ -392,6 +394,24 @@ A single amount is too high for small rural agents and too low for large urban o
 The honest reading: the system is clearly better than a fixed threshold (almost twice the precision at the same recall), but only slightly better than the habit rule as a pure alarm. Median lead time is 6 days for every trigger, so it does not separate them. The model's value is in **how much** to top up (the hybrid row above), more than in **when** to alert.
 
 **Fairness by agent group.** The Model page shows accuracy (WAPE, 80% interval coverage), alert recall and precision, and stock-outs under habit and hybrid for each tier and each volume tercile. Groups with one or two agents are marked as too small to judge.
+
+### Data-quality guard: injected faults
+
+`python -m scripts.quality_eval` (about 15 minutes): one fault at a time is injected into the ledger the app reads, every 7th night from 1 Mar to 20 Dec, 16 agents (688 agent-nights per fault). Error is the WAPE of the next 7 days' median forecast against the recorded ledger.
+
+| Injected fault | Caught | Model on bad data | **With the guard** | Model on clean data |
+|---|---|---|---|---|
+| A day missing | 100% | 16.7% | **16.5%** | 16.3% |
+| A negative cash-out | 100% | 17.0% | **16.4%** | 16.3% |
+| A balance in the wrong unit (x1000) | 98% | 16.3% | **16.4%** | 16.3% |
+| One day 10x too high | 85% | 21.8% | **16.7%** | 16.3% |
+| Cash-in sent as 0 | 100% | 16.5% | **16.4%** | 16.3% |
+| Feed stuck for 3 days | 95% | 16.6% | **16.5%** | 16.3% |
+| Real demand fall, x0.5 for 3 weeks | 92% | 27.4%, 63% in range | **26.9%, 87% in range** | – |
+| Real demand rise, x1.6 for 3 weeks | 15% | 18.3% | 18.3% | – |
+| One day 2x too high (not designed to catch) | 0.4% | 16.6% | 16.6% | 16.3% |
+
+No false alarm on 688 clean agent-nights. The missed faults are mostly harmless ones (a 10x day that was a near-zero day, a stuck value at the edge of the window, a zero balance x1000). A rise in demand is seldom flagged because the model's own lags follow it within days. **What changed from the plan:** the plan said to fall back to a same-weekday baseline; measured, that made the error about 29-30%, almost twice the model's, because the model copes with one bad day far better than a simple baseline. So the guard repairs the failed days and keeps the model, which brings the error back to within half a point of clean data.
 
 ### Lost-demand correction: tested, not adopted
 

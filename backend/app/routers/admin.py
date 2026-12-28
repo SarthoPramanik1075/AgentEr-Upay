@@ -191,6 +191,13 @@ def lost_demand(_: User = Depends(require_admin)):
     return evidence.lost_demand()
 
 
+@router.get("/admin/quality-evidence")
+def quality_evidence(_: User = Depends(require_admin)):
+    """Module M5: faults injected into the ledger, the share the data-quality guard catches, false alarms on clean data,
+    and forecast error with and without the guard. Synthetic data."""
+    return evidence.quality()
+
+
 @router.get("/admin/detection-evidence")
 def detection_evidence(_: User = Depends(require_admin)):
     """Offline shock-injection evaluation of the detector (false-alarm rate, detection rate and delay). Synthetic data."""
